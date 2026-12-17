@@ -25,12 +25,12 @@ export const ACCOUNT_PERMISSION_TEXT = {
   "passkeys:read": ["Passkeys", "list them"],
   "passkeys:write": [
     "Passkeys",
-    "attach and remove them and turn on their wallets, after a fresh sign-in",
+    "attach ones that can sign in to this account, remove them, and turn on their wallets",
   ],
   "wallets:read": ["Wallets", "list them and the one each app sees"],
   "wallets:write": [
     "Wallets",
-    "attach and remove them after a fresh sign-in, and change the one each app sees",
+    "attach ones that can sign in to this account, remove them, and change the one each app sees",
   ],
   "account:delete": ["Account", "delete it and its data, after a fresh sign-in"],
 } as const satisfies Record<AccountScope, readonly [string, string]>;

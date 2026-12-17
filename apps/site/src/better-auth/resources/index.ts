@@ -1,17 +1,13 @@
 import type {
   OAuthOptions,
-  OAuthProviderExtension,
   OAuthResourceInput,
   ResourceServerMetadata,
   Scope,
 } from "@better-auth/oauth-provider";
-import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
 import { ACCOUNT_SCOPES } from "identity/account-scopes";
 
-import { base, isAccountsOnlyScope, mcpPath } from "../../account/operations";
-import { isRecord } from "../../utils";
-import { AUTH_BASE_PATH, accountsOrigin } from "../auth";
+import { base, mcpPath } from "../../account/operations";
+import { AUTH_BASE_PATH } from "../auth";
 import { DISCLOSURE_SCOPES, canonicalDisclosureScopes } from "../disclosures";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 5 * 60;
@@ -72,61 +68,9 @@ export interface TriadRecognizedResource extends OAuthResourceInput {
 
 export interface TriadResourceFragment {
   oauthProviderOptions: TriadResourceOAuthProviderOptions;
-  oauthProviderExtensions: OAuthProviderExtension[];
-  betterAuthPlugins: BetterAuthPlugin[];
   protectedResourceMetadata: TriadProtectedResourceMetadata[];
   recognizedResources: TriadRecognizedResource[];
   authorizationServer: string;
-}
-
-function refuseAccountsOnlyScopes(
-  accountsClientId: string,
-  clientId: unknown,
-  scopes: readonly string[],
-): void {
-  if (clientId === accountsClientId) {
-    return;
-  }
-
-  const reserved = scopes.find(isAccountsOnlyScope);
-  if (reserved) {
-    throw new APIError("BAD_REQUEST", {
-      error: "invalid_scope",
-      error_description: `${reserved} is reserved for Triad Accounts`,
-    });
-  }
-}
-
-function requestedScopes(scope: unknown): string[] {
-  return typeof scope === "string" ? scope.split(" ").filter(Boolean) : [];
-}
-
-// Authorization refuses the scopes up front; token issuance covers every other grant.
-function accountsOnlyScopeExtension(accountsClientId: string): OAuthProviderExtension {
-  return {
-    name: "accounts-only-scopes",
-    beforeAuthorization: ({ client, query }) =>
-      refuseAccountsOnlyScopes(accountsClientId, client.clientId, requestedScopes(query.scope)),
-    beforeTokenIssuance: ({ client, scopes }) =>
-      refuseAccountsOnlyScopes(accountsClientId, client.clientId, scopes),
-  };
-}
-
-function accountsOnlyDeviceScopes(accountsClientId: string): BetterAuthPlugin {
-  return {
-    id: "accounts-only-device-scopes",
-    hooks: {
-      before: [
-        {
-          matcher: (context) => context.path === "/device/code",
-          handler: createAuthMiddleware(async (ctx) => {
-            const body = isRecord(ctx.body) ? ctx.body : {};
-            refuseAccountsOnlyScopes(accountsClientId, body.client_id, requestedScopes(body.scope));
-          }),
-        },
-      ],
-    },
-  };
 }
 
 function canonicalOrigin(authOrigin: string): string {
@@ -202,7 +146,6 @@ export function createTriadResourceFragment(env: { AUTH_ORIGIN: string }): Triad
   const mcp = mcpResource(origin);
   const recognizedResources = [account, mcp];
   const scopes: TriadScope[] = [...RESOURCE_SCOPES];
-  const accountsClientId = `${accountsOrigin(origin)}/client.json`;
 
   return {
     authorizationServer: issuer,
@@ -215,8 +158,6 @@ export function createTriadResourceFragment(env: { AUTH_ORIGIN: string }): Triad
       accessTokenExpiresIn: ACCESS_TOKEN_TTL_SECONDS,
       refreshTokenExpiresIn: REFRESH_TOKEN_TTL_SECONDS,
     },
-    oauthProviderExtensions: [accountsOnlyScopeExtension(accountsClientId)],
-    betterAuthPlugins: [accountsOnlyDeviceScopes(accountsClientId)],
     protectedResourceMetadata: [
       protectedResourceMetadata(account, issuer, account.allowedScopes),
       protectedResourceMetadata(mcp, issuer, MCP_STARTING_SCOPES),

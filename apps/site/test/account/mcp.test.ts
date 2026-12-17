@@ -18,14 +18,17 @@ import {
 } from "@tunnckocore/better-auth-key-source";
 import { decodeJwt } from "jose";
 import { afterEach, expect, it, vi } from "vitest";
+import { signPrfWallet } from "wallets/signatures";
+import { z } from "zod";
 
-import { isAccountsOnlyScope, operations } from "../../src/account/operations";
+import { operations } from "../../src/account/operations";
 import { createTriadAuth } from "../../src/better-auth/auth";
 import { createTriadConfiguration } from "../../src/better-auth/configuration";
 import type { TriadEnv } from "../../src/better-auth/env";
 import { handleWalletBrokerRequest } from "../../src/better-auth/wallet";
 import { createWorker } from "../../src/index";
 import { createTestDatabase } from "../database";
+import { googleAccount } from "./google-account";
 
 const ISSUER = "https://auth.example.com";
 const MCP = `${ISSUER}/api/account/mcp`;
@@ -120,7 +123,7 @@ async function createIssuer() {
       body: JSON.stringify(body),
     });
 
-  return { fetch, post };
+  return { env, fetch, post };
 }
 
 type Issuer = Awaited<ReturnType<typeof createIssuer>>;
@@ -301,9 +304,7 @@ it(
     });
 
     const { tools } = await client.listTools();
-    expect(tools.map(({ name }) => name)).toEqual(
-      operations.filter(({ scope }) => !isAccountsOnlyScope(scope)).map(({ name }) => name),
-    );
+    expect(tools.map(({ name }) => name)).toEqual(operations.map(({ name }) => name));
     expect(tools.find(({ name }) => name === "deleteAccount")).toMatchObject({
       annotations: { readOnlyHint: false, destructiveHint: true },
     });
@@ -313,10 +314,6 @@ it(
     expect(sessions.structuredContent).toEqual({
       sessions: [expect.objectContaining({ current: true })],
     });
-
-    await expect(client.callTool({ name: "createWalletNonce", arguments: {} })).rejects.toThrow(
-      /not found/i,
-    );
 
     const destructive = connect(issuer, agent);
     await destructive.ready;
@@ -333,6 +330,50 @@ it(
       headers: { cookie: freshSession },
     });
     await expect(session.json()).resolves.toBeNull();
+  },
+);
+
+it(
+  "lets an agent attach and remove a wallet after the Account Holder approves the scope",
+  { timeout: 30_000 },
+  async () => {
+    const issuer = await createIssuer();
+    const { cookie } = await googleAccount(issuer.env);
+    const { agent, client } = await authorizedAgent(issuer, cookie);
+    expect(client.getInstructions()).toContain("https://app.auth.example.com");
+    const { client: writer, ready, transport } = connect(issuer, agent);
+    await ready;
+    const call = async (name: string, input = {}) => {
+      const result = await writer.callTool({ name, arguments: input });
+      expect(result.isError, JSON.stringify(result.content)).toBeFalsy();
+
+      return result.structuredContent;
+    };
+
+    await expect(call("createWalletNonce")).rejects.toBeInstanceOf(UnauthorizedError);
+    await transport.finishAuth(await approve(issuer, cookie, agent));
+    const nonce = z.object({ nonce: z.string() }).parse(await call("createWalletNonce")).nonce;
+    const { address } = await signPrfWallet(new Uint8Array(32).fill(5), "evm", 0, "address");
+    const message = [
+      "app.auth.example.com wants you to sign in with your Ethereum account:",
+      address,
+      "",
+      "",
+      "URI: https://app.auth.example.com",
+      "Version: 1",
+      "Chain ID: 1",
+      `Nonce: ${nonce}`,
+      `Issued At: ${new Date().toISOString()}`,
+    ].join("\n");
+    const { signature } = await signPrfWallet(new Uint8Array(32).fill(5), "evm", 0, message);
+    await call("attachWallet", { message, signature });
+
+    const listed = z
+      .object({ wallets: z.array(z.object({ id: z.string(), address: z.string() })) })
+      .parse(await call("listWallets"));
+    expect(listed.wallets).toEqual([{ id: expect.any(String), address: address.toLowerCase() }]);
+    await call("removeWallet", { id: listed.wallets[0]?.id });
+    expect(await call("listWallets")).toMatchObject({ wallets: [] });
   },
 );
 

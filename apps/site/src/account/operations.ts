@@ -62,6 +62,7 @@ const wallets = z.object({
 export const operations = [
   {
     name: "listSessions",
+    summary: "List where the account is signed in",
     method: "GET",
     path: "/sessions",
     scope: "sessions:read",
@@ -70,15 +71,32 @@ export const operations = [
   },
   {
     name: "revokeSession",
+    summary: "End one session and delete the tokens it issued",
     method: "DELETE",
     path: "/sessions/{id}",
     scope: "sessions:revoke",
     status: 204,
   },
-  { name: "listApps", method: "GET", path: "/apps", scope: "apps:read", status: 200, output: apps },
-  { name: "revokeApp", method: "DELETE", path: "/apps/{id}", scope: "apps:revoke", status: 204 },
+  {
+    name: "listApps",
+    summary: "List the connected apps and their permissions",
+    method: "GET",
+    path: "/apps",
+    scope: "apps:read",
+    status: 200,
+    output: apps,
+  },
+  {
+    name: "revokeApp",
+    summary: "Remove the access of one app",
+    method: "DELETE",
+    path: "/apps/{id}",
+    scope: "apps:revoke",
+    status: 204,
+  },
   {
     name: "deleteAccount",
+    summary: "Permanently delete the account and everything that belongs to it",
     method: "DELETE",
     path: "",
     scope: "account:delete",
@@ -87,6 +105,7 @@ export const operations = [
   },
   {
     name: "listPasskeys",
+    summary: "List the passkeys that sign in to the account",
     method: "GET",
     path: "/passkeys",
     scope: "passkeys:read",
@@ -95,6 +114,8 @@ export const operations = [
   },
   {
     name: "createPasskeyOptions",
+    summary:
+      "Start a passkey registration: returns the WebAuthn creation options and the state for attachPasskey",
     method: "POST",
     path: "/passkeys/options",
     scope: "passkeys:write",
@@ -105,6 +126,7 @@ export const operations = [
   },
   {
     name: "attachPasskey",
+    summary: "Finish a passkey registration with the WebAuthn response",
     method: "POST",
     path: "/passkeys",
     scope: "passkeys:write",
@@ -114,6 +136,7 @@ export const operations = [
   },
   {
     name: "removePasskey",
+    summary: "Remove a passkey, so it no longer signs in to the account",
     method: "DELETE",
     path: "/passkeys/{id}",
     scope: "passkeys:write",
@@ -121,6 +144,8 @@ export const operations = [
   },
   {
     name: "createWalletCapabilityOptions",
+    summary:
+      "Start to turn on the wallet of a passkey: returns the WebAuthn request options, the PRF salt and the message to sign",
     method: "POST",
     path: "/passkeys/{id}/wallet/options",
     scope: "passkeys:write",
@@ -130,6 +155,8 @@ export const operations = [
   },
   {
     name: "enableWalletCapability",
+    summary:
+      "Turn on the wallet of a passkey with the WebAuthn response and the signature of its wallet",
     method: "POST",
     path: "/passkeys/{id}/wallet",
     scope: "passkeys:write",
@@ -144,6 +171,7 @@ export const operations = [
   },
   {
     name: "listWallets",
+    summary: "List the attached wallets and the one each app sees",
     method: "GET",
     path: "/wallets",
     scope: "wallets:read",
@@ -152,6 +180,7 @@ export const operations = [
   },
   {
     name: "createWalletNonce",
+    summary: "Get the one-time nonce for the message that attachWallet takes",
     method: "POST",
     path: "/wallets/nonce",
     scope: "wallets:write",
@@ -160,6 +189,7 @@ export const operations = [
   },
   {
     name: "attachWallet",
+    summary: "Attach a wallet with a signed message, so it can sign in to the account",
     method: "POST",
     path: "/wallets",
     scope: "wallets:write",
@@ -169,6 +199,7 @@ export const operations = [
   },
   {
     name: "removeWallet",
+    summary: "Remove a wallet, so it no longer signs in to the account",
     method: "DELETE",
     path: "/wallets/{id}",
     scope: "wallets:write",
@@ -176,6 +207,7 @@ export const operations = [
   },
   {
     name: "shareWallet",
+    summary: "Choose the wallet address that one app sees",
     method: "PUT",
     path: "/wallets/shared/{app}",
     scope: "wallets:write",
@@ -185,16 +217,6 @@ export const operations = [
 ] as const satisfies ReadonlyArray<Record<string, unknown> & { scope: AccountScope }>;
 
 export type Operation = (typeof operations)[number];
-
-// Only the stage's own Accounts client may hold these scopes.
-export const accountsOnlyScopes = [
-  "passkeys:write",
-  "wallets:write",
-] as const satisfies readonly AccountScope[];
-
-export function isAccountsOnlyScope(scope: string): boolean {
-  return accountsOnlyScopes.some((accountsOnly) => accountsOnly === scope);
-}
 
 export function pathParameters(operation: Operation): string[] {
   return [...operation.path.matchAll(/\{(\w+)\}/g)].map(([, name]) => name ?? "");

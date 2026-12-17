@@ -54,7 +54,6 @@ function createComposition(
         resources: [{ identifier: resource, signingAlgorithm: "ES256" }],
         scopes: ["resource:read"],
       },
-      oauthProviderExtensions: [],
     },
   });
 }
@@ -149,7 +148,6 @@ describe("token composition", () => {
         identity: createIdentityResolver(),
         resource: {
           oauthProviderOptions: { resources: [resource], scopes: ["profile"] },
-          oauthProviderExtensions: [],
         },
       }),
     ).toThrow("Token resources must not request the profile scope");
@@ -177,29 +175,12 @@ describe("token composition", () => {
     expect(oauthProviderOptions.clientRegistrationDefaultScopes).toEqual(["openid"]);
   });
 
-  it("preserves resource extensions before token claim composition", () => {
-    const resourceExtension: OAuthProviderExtension = {
-      metadata: () => ({ resource_metadata: resource }),
-    };
-    const composition = createTokenComposition({
-      identity: createIdentityResolver(),
-      resource: {
-        oauthProviderOptions: { resources: [resource], scopes: ["resource:read"] },
-        oauthProviderExtensions: [resourceExtension],
-      },
-    });
-
-    expect(composition.oauthProviderOptions.extensions?.[0]).toBe(resourceExtension);
-    expect(composition.oauthProviderOptions.extensions).toHaveLength(2);
-  });
-
   it("requires at least one exact resource audience", () => {
     expect(() =>
       createTokenComposition({
         identity: createIdentityResolver(),
         resource: {
           oauthProviderOptions: { scopes: ["resource:read"] },
-          oauthProviderExtensions: [],
         },
       }),
     ).toThrow("Token composition requires at least one OAuth resource");

@@ -94,10 +94,6 @@ describe("Triad OAuth resource fragment", () => {
       ],
     });
     expect(fragment.oauthProviderOptions.resources?.[0]).not.toHaveProperty("refreshTokenTtl");
-    expect(fragment.oauthProviderExtensions.map(({ name }) => name)).toEqual([
-      "accounts-only-scopes",
-    ]);
-    expect(fragment.betterAuthPlugins.map(({ id }) => id)).toEqual(["accounts-only-device-scopes"]);
     expect(ACCESS_TOKEN_TTL_SECONDS).toBe(5 * 60);
     expect(REFRESH_TOKEN_TTL_SECONDS).toBe(30 * 24 * 60 * 60);
   });
