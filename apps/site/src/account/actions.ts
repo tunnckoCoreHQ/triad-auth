@@ -1,0 +1,178 @@
+import { and, eq, gt, inArray, or } from "drizzle-orm";
+
+import type { TriadDatabase } from "../better-auth/database";
+import {
+  deviceCode,
+  keyEvent,
+  oauthAccessToken,
+  oauthClient,
+  oauthConsent,
+  oauthRefreshToken,
+  session,
+  user,
+  walletDisclosure,
+  walletRequest,
+} from "../better-auth/drizzle-schema";
+import { scopes } from "./authorize";
+import {
+  type AccountContext,
+  attachPasskey,
+  attachWallet,
+  createPasskeyOptions,
+  createWalletCapabilityOptions,
+  createWalletNonce,
+  enableWalletCapability,
+  listPasskeys,
+  listWallets,
+  removePasskey,
+  removeWallet,
+  shareWallet,
+} from "./credentials";
+import type { Operation } from "./operations";
+
+async function listApps(db: TriadDatabase, userId: string) {
+  const grants = await db
+    .select({
+      id: oauthClient.clientId,
+      name: oauthClient.name,
+      scopes: oauthConsent.scopes,
+    })
+    .from(oauthConsent)
+    .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
+    .where(eq(oauthConsent.userId, userId));
+  const apps = new Map<string, { id: string; name: string; scopes: string[] }>();
+  for (const grant of grants) {
+    const { id, name } = grant;
+    const existing = apps.get(id)?.scopes ?? [];
+    const granted = scopes.parse(JSON.parse(grant.scopes));
+    apps.set(id, { id, name: name ?? id, scopes: [...new Set([...existing, ...granted])] });
+  }
+  return Response.json({ apps: [...apps.values()] });
+}
+
+async function revokeApp(db: TriadDatabase, userId: string, id: string) {
+  const owned = (
+    table:
+      | typeof oauthConsent
+      | typeof oauthAccessToken
+      | typeof oauthRefreshToken
+      | typeof walletDisclosure
+      | typeof walletRequest,
+  ) => and(eq(table.userId, userId), eq(table.clientId, id));
+  await db.batch([
+    db.delete(oauthConsent).where(owned(oauthConsent)),
+    db.delete(oauthAccessToken).where(owned(oauthAccessToken)),
+    db.delete(oauthRefreshToken).where(owned(oauthRefreshToken)),
+    db.delete(walletDisclosure).where(owned(walletDisclosure)),
+    db.delete(walletRequest).where(owned(walletRequest)),
+    db
+      .delete(deviceCode)
+      .where(
+        and(
+          eq(deviceCode.userId, userId),
+          or(eq(deviceCode.clientId, id), eq(deviceCode.oauthClientId, id)),
+        ),
+      ),
+  ]);
+}
+
+function deleted() {
+  return new Response(null, { status: 204 });
+}
+
+export async function execute(
+  context: AccountContext,
+  operation: Operation,
+  parameters: Record<string, string>,
+  body: unknown,
+): Promise<Response> {
+  const { db } = context;
+  const { userId, sid } = context.principal;
+  switch (operation.name) {
+    case "listSessions": {
+      const rows = await db
+        .select({
+          id: session.id,
+          createdAt: session.createdAt,
+          expiresAt: session.expiresAt,
+          userAgent: session.userAgent,
+          ipAddress: session.ipAddress,
+        })
+        .from(session)
+        .where(and(eq(session.userId, userId), gt(session.expiresAt, new Date())));
+      return Response.json({ sessions: rows.map((row) => ({ ...row, current: row.id === sid })) });
+    }
+    case "revokeSession": {
+      const { id } = parameters;
+      await db.batch([
+        db
+          .delete(oauthAccessToken)
+          .where(and(eq(oauthAccessToken.userId, userId), eq(oauthAccessToken.sessionId, id))),
+        db
+          .delete(oauthRefreshToken)
+          .where(and(eq(oauthRefreshToken.userId, userId), eq(oauthRefreshToken.sessionId, id))),
+        db.delete(session).where(and(eq(session.userId, userId), eq(session.id, id))),
+      ]);
+      return deleted();
+    }
+    case "listApps": {
+      return listApps(db, userId);
+    }
+    case "revokeApp": {
+      await revokeApp(db, userId, parameters.id);
+      return deleted();
+    }
+    case "deleteAccount": {
+      await db.batch([
+        db.delete(deviceCode).where(eq(deviceCode.userId, userId)),
+        db
+          .delete(keyEvent)
+          .where(
+            inArray(
+              keyEvent.accountId,
+              db.select({ id: user.keySourceId }).from(user).where(eq(user.id, userId)),
+            ),
+          ),
+        db.delete(user).where(eq(user.id, userId)),
+      ]);
+      return deleted();
+    }
+    case "listPasskeys": {
+      return listPasskeys(context);
+    }
+    case "createPasskeyOptions": {
+      return createPasskeyOptions(context, operation.input.parse(body).name);
+    }
+    case "attachPasskey": {
+      return attachPasskey(context, operation.input.parse(body));
+    }
+    case "removePasskey": {
+      return removePasskey(context, parameters.id);
+    }
+    case "createWalletCapabilityOptions": {
+      return createWalletCapabilityOptions(context, parameters.id);
+    }
+    case "enableWalletCapability": {
+      return enableWalletCapability(context, parameters.id, operation.input.parse(body));
+    }
+    case "listWallets": {
+      return listWallets(context);
+    }
+    case "createWalletNonce": {
+      return createWalletNonce(context);
+    }
+    case "attachWallet": {
+      return attachWallet(context, operation.input.parse(body));
+    }
+    case "removeWallet": {
+      return removeWallet(context, parameters.id);
+    }
+    case "shareWallet": {
+      return shareWallet(context, parameters.app, operation.input.parse(body).address);
+    }
+    default: {
+      const unknownOperation: never = operation;
+      throw new Error(`Unknown account operation ${JSON.stringify(unknownOperation)}`);
+    }
+  }
+}
