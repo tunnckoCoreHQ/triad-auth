@@ -17,7 +17,7 @@ type AccountRow = Pick<
   "id" | "provider" | "keySourceId" | "encryptedData"
 >;
 
-// The name a person knows an account by: an email, a handle, an address or a key.
+// A short name to tell accounts apart: a handle, the first part of an email, an address or a key.
 async function accountLabel(env: TriadEnv, database: TriadDatabase, account: AccountRow) {
   if (isWalletProvider(account.provider)) {
     return (await walletAccountAddresses(database, account.id))[0];
@@ -34,13 +34,7 @@ async function accountLabel(env: TriadEnv, database: TriadDatabase, account: Acc
     account.id,
     account.encryptedData,
   );
-  const handle =
-    profile.profileHandle && account.provider !== "passkey"
-      ? `@${profile.profileHandle}`
-      : profile.profileHandle;
-  const emailFirst = account.provider === "google" || account.provider === "agentid";
-
-  return emailFirst ? (profile.profileEmail ?? handle) : (handle ?? profile.profileEmail);
+  return profile.profileHandle ?? profile.profileEmail?.split("@", 1)[0];
 }
 
 // Only the browser that holds the signed session cookie of an account receives its label.

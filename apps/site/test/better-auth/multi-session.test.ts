@@ -308,7 +308,7 @@ describe("Triad multi-session", () => {
           ),
         })
         .where(eq(user.id, accountSub));
-    await name(google.accountSub, { profileEmail: "ada@example.com" });
+    await name(google.accountSub, { profileEmail: "ada.byron@example.com" });
     await name(twitter.accountSub, { profileHandle: "ada" });
     const list = async (tokens: string[]) => {
       const cookie = await browserCookies(google.token, tokens);
@@ -321,10 +321,10 @@ describe("Triad multi-session", () => {
     };
 
     const both = await list([google.token, twitter.token]);
-    expect(both.map((account) => account.user.label)).toEqual(["ada@example.com", "@ada"]);
+    expect(both.map((account) => account.user.label)).toEqual(["ada.byron", "ada"]);
     expect(both.every((account) => !("encryptedData" in account.user))).toBe(true);
     expect((await list([google.token])).map((account) => account.user.label)).toEqual([
-      "ada@example.com",
+      "ada.byron",
     ]);
   });
 

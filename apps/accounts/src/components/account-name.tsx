@@ -1,21 +1,13 @@
-import { isWalletProvider } from "identity/sources";
-
 import { sourceName, type DeviceSession } from "../device-sessions";
-import { LongId } from "./long-id";
+import { shortId } from "../utils";
 
-// People know an account by its email or handle. An address, a key or the account ID stands in for it.
 export function AccountName({ session }: { session: DeviceSession }) {
-  const { label, provider, accountSub } = session;
-  const isId = !label || isWalletProvider(provider) || provider === "key";
+  const name = session.label ?? session.accountSub;
 
   return (
-    <div className="grid min-w-0 gap-0.5">
-      {isId ? (
-        <LongId value={label ?? accountSub} label={label ? "account name" : "account ID"} />
-      ) : (
-        <span className="font-semibold [overflow-wrap:anywhere]">{label}</span>
-      )}
-      <span className="text-muted text-sm">{sourceName(provider)}</span>
-    </div>
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2" title={session.accountSub}>
+      <span className="font-semibold [overflow-wrap:anywhere]">{shortId(name)}</span>
+      <span className="text-muted text-sm">{sourceName(session.provider)}</span>
+    </span>
   );
 }

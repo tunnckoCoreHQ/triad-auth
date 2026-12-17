@@ -146,9 +146,11 @@ export async function signInWithWallet(
   onSign: () => void,
 ) {
   const signed = await signWalletMessage(family, walletNonce, onSign);
-  await issuer("/api/auth/siwx/verify", "Triad rejected the wallet signature.", signed);
-
-  resume(request);
+  const result = await issuer("/api/auth/siwx/verify", "Triad rejected the wallet signature.", {
+    ...signed,
+    ...authorization(request),
+  });
+  finish(request, optionalDestination(result));
 }
 
 export async function signInWithPasskey(request: SignInRequest) {

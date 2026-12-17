@@ -26,6 +26,7 @@ import {
   hasOtherDeviceSession,
   isAuthenticationProvider,
   pairwiseSubject,
+  walletAuthorizationQuery,
 } from "./identity";
 import { createOAuthProxy } from "./oauth-proxy";
 import { createD1RateLimitStorage, RATE_LIMIT_WINDOW_SECONDS } from "./rate-limit";
@@ -136,6 +137,7 @@ export function createTriadConfiguration(env: TriadEnv) {
       },
       extensions: [...tokenExtensions, ...admissionExtensions],
     }),
+    walletAuthorizationQuery,
     jwt(tokenComposition.jwtOptions),
   ]);
 

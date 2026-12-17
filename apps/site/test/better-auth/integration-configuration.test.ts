@@ -82,6 +82,7 @@ describe("Triad Better Auth integration configuration", () => {
       "multi-session",
       "triad-account-labels",
       "oauth-provider",
+      "triad-wallet-authorization-query",
       "jwt",
     ]);
 

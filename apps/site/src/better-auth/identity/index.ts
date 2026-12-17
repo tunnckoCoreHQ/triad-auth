@@ -27,7 +27,7 @@ export {
   sealProfileEncryptedData,
   type ProfileIdentityUser,
 } from "./profile";
-export { createWalletAuthentication } from "./siwx";
+export { createWalletAuthentication, walletAuthorizationQuery } from "./siwx";
 export {
   createSessionClaimResolver,
   hasOtherDeviceSession,
