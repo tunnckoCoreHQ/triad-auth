@@ -113,6 +113,21 @@ async function setup() {
   return { send, anonymous, clientId, database };
 }
 
+it("ends every other session of the account, and only of that account", async () => {
+  const { send, database } = await setup();
+  const expiresAt = new Date(Date.now() + 60_000);
+  await database
+    .insert(session)
+    .values(
+      ["phone", "tablet"].map((id) => ({ id, userId: "alice", token: `${id}-secret`, expiresAt })),
+    );
+
+  expect((await send("/sessions", { scope: "sessions:read" }, "DELETE")).status).toBe(403);
+  expect((await send("/sessions", { scope: "sessions:revoke" }, "DELETE")).status).toBe(204);
+  const left = await database.select({ id: session.id }).from(session).orderBy(session.id);
+  expect(left).toEqual([{ id: "alice" }, { id: "bob" }]);
+});
+
 it("checks audience, scope, session ownership and revocation", async () => {
   const { send, database } = await setup();
   const scope = "sessions:read";

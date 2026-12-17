@@ -14,6 +14,7 @@ import { walletDerivationPath, walletProfile, type WalletProfileId } from "walle
 
 import { disablePasskeyWallet, passkeyName, type Passkey } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
+import { FinalAction } from "../../components/final-action";
 import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";
 import { Problem, useAction } from "../../components/panel";
@@ -71,7 +72,8 @@ function Wallet({ passkey }: { passkey: Passkey }) {
           <div className="grid gap-2">
             <h2 className="text-lg font-bold">Use your passkey to see the addresses</h2>
             <p className="text-muted max-w-[60ch]">
-              This browser makes them from the passkey each time. Triad never gets the keys.
+              Your passkey makes them again each time. Nothing stores the keys, and Triad never gets
+              them.
             </p>
           </div>
           <Problem error={error} />
@@ -107,15 +109,13 @@ function DisableWallet({ passkey }: { passkey: Passkey }) {
   const name = passkeyName(passkey);
 
   return (
-    <section className="border-rule grid gap-4 border-t pt-8 sm:flex sm:items-center sm:justify-between">
-      <div className="grid gap-1">
-        <h2 className="font-bold">Disable wallet</h2>
-        <p className="text-muted max-w-[60ch] text-sm">
-          Apps can no longer ask this passkey for a wallet. It still signs in to your account.
-        </p>
-      </div>
+    <FinalAction
+      title="Disable wallet"
+      detail="Apps can no longer ask this passkey for a wallet. It still signs in to your account."
+    >
       <ConfirmDialog
         id={`disable-wallet-${passkey.id}`}
+        variant="destructive"
         trigger="Disable wallet"
         label={`Disable wallet on ${name}`}
         title={`Disable the wallet of ${name}?`}
@@ -129,7 +129,7 @@ function DisableWallet({ passkey }: { passkey: Passkey }) {
           await refresh();
         }}
       />
-    </section>
+    </FinalAction>
   );
 }
 

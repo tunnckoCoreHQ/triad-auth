@@ -51,7 +51,7 @@ function WalletAuthorization() {
       eyebrow="Wallet request"
       title="Authorize"
       accent="wallet."
-      lede="An app asks one of your passkeys to derive a wallet and sign a message. The wallet keys never leave this browser."
+      lede="An app asks you to sign a message with the wallet of one of your passkeys."
     >
       {state.name === "loading" && <Loading>Checking the wallet request…</Loading>}
       {state.name === "signed-out" && (
@@ -181,7 +181,10 @@ function Review({
             ))}
           </RadioGroup>
         ) : (
-          <p className="text-muted">This account has no passkey that can hold a wallet.</p>
+          <p className="text-muted">
+            No passkey of this account has a wallet. Enable one under Passkeys in Triad Accounts,
+            then start again from the app.
+          </p>
         )}
         {!supported && (
           <p className="text-muted text-sm">
@@ -189,8 +192,8 @@ function Review({
           </p>
         )}
         <p className="text-muted text-sm">
-          The PRF result, the wallet seed and the private key stay in this browser. Triad receives
-          only the passkey assertion, the wallet address and the signature.
+          Your passkey makes the wallet key for this one signature, and nothing stores it. Triad
+          receives only the wallet address, the signature and the proof from your passkey.
         </p>
       </section>
 

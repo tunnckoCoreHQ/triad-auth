@@ -13,17 +13,20 @@ export function Row({
   title,
   detail,
   badge,
+  select,
   children,
 }: {
   icon: ReactNode;
   title: ReactNode;
   detail?: ReactNode;
   badge?: ReactNode;
+  select?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <li className="has-[a]:hover:bg-ink relative flex min-w-0 flex-col gap-4 p-4 sm:min-h-20 sm:flex-row sm:items-center sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-4">
+        {select}
         <span className="text-signal shrink-0 [&>svg]:size-5" aria-hidden="true">
           {icon}
         </span>

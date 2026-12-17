@@ -86,6 +86,14 @@ export const operations = [
     status: 204,
   },
   {
+    name: "revokeOtherSessions",
+    summary: "End every session except the one that issued the token",
+    method: "DELETE",
+    path: "/sessions",
+    scope: "sessions:revoke",
+    status: 204,
+  },
+  {
     name: "listApps",
     summary: "List the connected apps and their permissions",
     method: "GET",

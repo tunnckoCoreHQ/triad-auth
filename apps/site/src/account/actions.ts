@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, or } from "drizzle-orm";
+import { and, type AnyColumn, eq, gt, inArray, ne, or, type SQL } from "drizzle-orm";
 
 import type { TriadDatabase } from "../better-auth/database";
 import {
@@ -32,6 +32,23 @@ import {
   shareWallet,
 } from "./credentials";
 import type { Operation } from "./operations";
+
+// Ends the sessions that `which` matches, with the tokens they issued.
+async function endSessions(
+  db: TriadDatabase,
+  userId: string,
+  which: (sessionId: AnyColumn) => SQL | undefined,
+) {
+  await db.batch([
+    db
+      .delete(oauthAccessToken)
+      .where(and(eq(oauthAccessToken.userId, userId), which(oauthAccessToken.sessionId))),
+    db
+      .delete(oauthRefreshToken)
+      .where(and(eq(oauthRefreshToken.userId, userId), which(oauthRefreshToken.sessionId))),
+    db.delete(session).where(and(eq(session.userId, userId), which(session.id))),
+  ]);
+}
 
 async function listApps({ db, env }: AccountContext, userId: string) {
   const grants = await db
@@ -119,16 +136,11 @@ export async function execute(
       return Response.json({ sessions: rows.map((row) => ({ ...row, current: row.id === sid })) });
     }
     case "revokeSession": {
-      const { id } = parameters;
-      await db.batch([
-        db
-          .delete(oauthAccessToken)
-          .where(and(eq(oauthAccessToken.userId, userId), eq(oauthAccessToken.sessionId, id))),
-        db
-          .delete(oauthRefreshToken)
-          .where(and(eq(oauthRefreshToken.userId, userId), eq(oauthRefreshToken.sessionId, id))),
-        db.delete(session).where(and(eq(session.userId, userId), eq(session.id, id))),
-      ]);
+      await endSessions(db, userId, (sessionId) => eq(sessionId, parameters.id));
+      return deleted();
+    }
+    case "revokeOtherSessions": {
+      await endSessions(db, userId, (sessionId) => (sid ? ne(sessionId, sid) : undefined));
       return deleted();
     }
     case "listApps": {

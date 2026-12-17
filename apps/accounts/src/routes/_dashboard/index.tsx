@@ -8,6 +8,7 @@ import { deleteAccount, passkeyName } from "../../account";
 import { byApproval } from "../../apps";
 import { Avatar } from "../../components/avatar";
 import { ConfirmDialog } from "../../components/confirm-dialog";
+import { FinalAction } from "../../components/final-action";
 import { Identifier } from "../../components/identifier";
 import { ROW_LINK } from "../../components/rows";
 import { useDashboard } from "../../dashboard";
@@ -174,14 +175,10 @@ function Section({
 
 function DeleteAccount() {
   return (
-    <section className="border-rule grid gap-4 border-t pt-8 sm:flex sm:items-center sm:justify-between">
-      <div className="grid gap-1">
-        <h2 className="font-bold">Delete account</h2>
-        <p className="text-muted max-w-[60ch] text-sm">
-          Permanently deletes this account. Triad asks you to sign in again first if your last
-          sign-in is older than 5 minutes.
-        </p>
-      </div>
+    <FinalAction
+      title="Delete account"
+      detail="Permanently deletes this account. Triad asks you to sign in again first if your last sign-in is older than 5 minutes."
+    >
       <ConfirmDialog
         id="delete-account"
         variant="destructive"
@@ -197,6 +194,6 @@ function DeleteAccount() {
           await forgetAccount();
         }}
       />
-    </section>
+    </FinalAction>
   );
 }

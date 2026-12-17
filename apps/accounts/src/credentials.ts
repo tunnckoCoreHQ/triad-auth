@@ -35,7 +35,7 @@ export async function enablePasskeyWallet(id: string) {
     capability.signing_message,
   );
 
-  // The PRF output stays in this browser, so the assertion goes out without extension results.
+  // The PRF output is never sent, so the assertion goes out without extension results.
   const { clientExtensionResults: _prfOutput, ...assertionWithoutPrf } = assertion;
   await account(path, "POST", {
     request_id: capability.request_id,
@@ -45,7 +45,7 @@ export async function enablePasskeyWallet(id: string) {
   });
 }
 
-// The root of every wallet that the apps of this account share. It never leaves this browser.
+// The root of every wallet that the apps of this account share. It is never sent or stored.
 export async function openPasskeyWallet(id: string): Promise<Uint8Array<ArrayBuffer>> {
   const { options, prf_salt: salt } = await account(
     `/wallets/passkeys/${encodeURIComponent(id)}/options`,

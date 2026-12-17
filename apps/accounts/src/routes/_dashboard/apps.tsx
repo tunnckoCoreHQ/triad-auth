@@ -10,6 +10,7 @@ import { clientId, leave } from "../../auth";
 import { AddressSelect } from "../../components/address-select";
 import { Avatar } from "../../components/avatar";
 import { ConfirmDialog } from "../../components/confirm-dialog";
+import { FinalAction } from "../../components/final-action";
 import { Identifier } from "../../components/identifier";
 import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";
@@ -167,13 +168,10 @@ function RevokeApp({ app }: { app: App }) {
   const self = app.id === clientId();
 
   return (
-    <section className="border-rule grid gap-4 border-t pt-8 sm:flex sm:items-center sm:justify-between">
-      <div className="grid gap-1">
-        <h2 className="font-bold">Revoke access</h2>
-        <p className="text-muted max-w-[60ch] text-sm">
-          The app must ask you again. Tokens it already holds may work until they expire.
-        </p>
-      </div>
+    <FinalAction
+      title="Revoke access"
+      detail="The app must ask you again. Tokens it already holds may work until they expire."
+    >
       <ConfirmDialog
         id={`revoke-app-${app.id}`}
         variant="destructive"
@@ -198,6 +196,6 @@ function RevokeApp({ app }: { app: App }) {
           await refresh();
         }}
       />
-    </section>
+    </FinalAction>
   );
 }

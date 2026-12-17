@@ -155,7 +155,7 @@ export async function authorizeWallet(
     options.signing_message,
   );
 
-  // The PRF output stays in this browser, so the assertion goes out without extension results.
+  // The PRF output is never sent, so the assertion goes out without extension results.
   const { clientExtensionResults: _prfOutput, ...assertionWithoutPrf } = assertion;
   const completed = await issuer("/api/wallet/complete", "Triad rejected the wallet signature.", {
     request_id: options.request_id,

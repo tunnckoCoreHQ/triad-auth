@@ -133,6 +133,10 @@ export async function remove(kind: "sessions" | "apps" | "passkeys" | "wallets",
   await account(`/${kind}/${encodeURIComponent(id)}`, "DELETE");
 }
 
+export async function endOtherSessions() {
+  await account("/sessions", "DELETE");
+}
+
 export async function disablePasskeyWallet(id: string) {
   await account(`/passkeys/${encodeURIComponent(id)}/wallet`, "DELETE");
 }

@@ -51,7 +51,7 @@ curl {{issuer}}/api/account/sessions -H "authorization: Bearer $TOKEN"
 
 `listPasskeys` and `listWallets` also return `attachable`. It is `false` for accounts with a wallet or Key Identity Source, which cannot attach either. `listWallets` returns `shared`, the wallet that each connected app sees.
 
-`revokeSession` ends the Triad Session and deletes the tokens it issued. `revokeApp` removes the Consent of the client and deletes its tokens, Device Requests and wallet records. `deleteAccount` deletes the Triad Account and every record that belongs to it.
+`revokeSession` ends the Triad Session and deletes the tokens it issued. `revokeOtherSessions` does the same for every session except the one that issued the token. `revokeApp` removes the Consent of the client and deletes its tokens, Device Requests and wallet records. `deleteAccount` deletes the Triad Account and every record that belongs to it.
 
 ## Errors
 
