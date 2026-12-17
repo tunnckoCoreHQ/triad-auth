@@ -124,8 +124,7 @@ it("checks audience, scope, session ownership and revocation", async () => {
       {
         id: "alice",
         current: true,
-        userAgent: null,
-        ipAddress: null,
+        device: null,
         createdAt: expect.any(String),
         expiresAt: expect.any(String),
       },
@@ -194,7 +193,7 @@ it("publishes Better Auth and account operations and keeps account tokens off th
                   sessions: {
                     items: {
                       properties: {
-                        userAgent: { type: ["string", "null"] },
+                        device: { type: ["string", "null"] },
                       },
                     },
                   },

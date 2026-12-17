@@ -7,15 +7,13 @@ const issuer = `${origin}/api/auth`;
 const resource = `${origin}/api/account`;
 const transactionKey = "triad.request";
 const tokenKey = "triad.access";
-const switchKey = "triad.switch";
 
 export type Session = {
   id: string;
   current: boolean;
   createdAt: string;
   expiresAt: string;
-  userAgent: string | null;
-  ipAddress: string | null;
+  device: string | null;
 };
 export type App = { id: string; name: string; scopes: string[]; approvedAt: string };
 export type Identity = { sub: string; account_sub: string; provider_sub: string };
@@ -84,12 +82,10 @@ export function signedIn() {
   return Boolean(sessionStorage.getItem(tokenKey));
 }
 
-// With an account, the sign-in page continues as that account by itself.
-export async function signIn(
-  prompt?: "login" | "select_account",
-  returnTo = "/",
-  accountSub?: string,
-) {
+type Prompt = "login" | "select_account";
+type Transaction = { state: string; verifier: string };
+
+export async function startAuthorization(prompt?: Prompt) {
   const { authorize } = await discovery();
   const state = randomValue();
   const verifier = randomValue();
@@ -105,18 +101,18 @@ export async function signIn(
     query.set("prompt", prompt);
   }
 
-  sessionStorage.setItem(transactionKey, JSON.stringify({ state, verifier, returnTo }));
-  if (accountSub) {
-    sessionStorage.setItem(switchKey, accountSub);
-  }
-  location.assign(`${authorize}?${query}`);
+  return { url: `${authorize}?${query}`, transaction: { state, verifier } };
 }
 
-export function takeAccountToSwitchTo(): string | undefined {
-  const accountSub = sessionStorage.getItem(switchKey) ?? undefined;
-  sessionStorage.removeItem(switchKey);
+// Leaves the page. The callback finds the transaction again.
+export function continueElsewhere(url: string, transaction: Transaction, returnTo: string) {
+  sessionStorage.setItem(transactionKey, JSON.stringify({ ...transaction, returnTo }));
+  location.assign(url);
+}
 
-  return accountSub;
+export async function signIn(prompt?: Prompt, returnTo = "/") {
+  const { url, transaction } = await startAuthorization(prompt);
+  continueElsewhere(url, transaction, returnTo);
 }
 
 export async function exchange() {
@@ -128,7 +124,16 @@ export async function exchange() {
     throw new Error("Your sign-in request expired. Start again.");
   }
 
-  const { state, verifier, returnTo } = JSON.parse(pending);
+  const { returnTo, ...transaction } = JSON.parse(pending);
+  await redeem(query, transaction);
+  location.replace(returnTo);
+}
+
+export function isCallback(url: URL): boolean {
+  return url.origin + url.pathname === client().redirect_uri;
+}
+
+export async function redeem(query: URLSearchParams, { state, verifier }: Transaction) {
   const config = await discovery();
   const code = callbackCode(query, state, config.issuer);
   const response = await fetch(config.token, {
@@ -148,7 +153,6 @@ export async function exchange() {
   }
 
   sessionStorage.setItem(tokenKey, result.access_token);
-  location.replace(returnTo);
 }
 
 // The account this tab has access to, also after the token expired.

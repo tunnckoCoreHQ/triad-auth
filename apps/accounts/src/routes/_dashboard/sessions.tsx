@@ -36,7 +36,7 @@ function SessionRow({ session }: { session: Session }) {
   return (
     <li className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
       <div className="grid gap-1">
-        {session.current && <Badge>Current</Badge>}
+        {session.current && <Badge>This browser</Badge>}
         <h2 className="font-semibold">{name}</h2>
         <p className="text-muted text-sm">
           Signed in {signedIn} · Expires {formatDate(session.expiresAt)}

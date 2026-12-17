@@ -7,20 +7,19 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { Check, ChevronsUpDown, LogOut, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, LoaderCircle, LogOut, Plus } from "lucide-react";
 
 import { signIn } from "../auth";
 import { useDashboard } from "../dashboard";
-import { signOut, sourceName } from "../device-sessions";
+import { signOut, sourceName, switchAccount } from "../device-sessions";
 import { shortId } from "../utils";
 import { Avatar } from "./avatar";
 
-const ITEM =
-  "data-highlighted:bg-ink flex min-h-12 cursor-pointer items-center gap-3 px-3 text-sm data-pending:opacity-50";
+const ITEM = "data-highlighted:bg-ink flex min-h-12 cursor-pointer items-center gap-3 px-3 text-sm";
 
 // The account this page shows, the others on this browser, and the way out.
 export function AccountMenu() {
-  const { account, session, sessions, fail } = useDashboard();
+  const { account, session, sessions, refresh, fail } = useDashboard();
   const name = session?.label ?? account.identity.account_sub;
 
   return (
@@ -56,9 +55,7 @@ export function AccountMenu() {
                 label={`${label} ${sourceName(other.provider)}`}
                 className={ITEM}
                 onSelect={() =>
-                  current
-                    ? undefined
-                    : signIn("select_account", location.pathname, other.accountSub).catch(fail)
+                  current ? undefined : switchAccount(other).then(refresh).catch(fail)
                 }
               >
                 <span className="grid min-w-0 flex-1">
@@ -66,6 +63,10 @@ export function AccountMenu() {
                   <span className="text-muted text-xs">{sourceName(other.provider)}</span>
                 </span>
                 {current && <Check className="text-signal size-4 shrink-0" aria-label="Current" />}
+                <LoaderCircle
+                  className="hidden size-4 shrink-0 animate-spin in-data-pending:block"
+                  aria-hidden="true"
+                />
               </MenuItem>
             );
           })}

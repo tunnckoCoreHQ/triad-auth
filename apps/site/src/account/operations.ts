@@ -12,8 +12,7 @@ const sessions = z.object({
       createdAt: z.iso.datetime(),
       expiresAt: z.iso.datetime(),
       current: z.boolean(),
-      userAgent: z.string().nullable(),
-      ipAddress: z.string().nullable(),
+      device: z.string().nullable(),
     }),
   ),
 });

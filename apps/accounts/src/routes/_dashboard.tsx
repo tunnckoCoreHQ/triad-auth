@@ -119,7 +119,7 @@ function Dashboard() {
               <AccountMenu />
               <Sections account={account} />
             </aside>
-            <div className="grid min-w-0 content-start gap-6">
+            <div key={account.identity.account_sub} className="grid min-w-0 content-start gap-6">
               <Outlet />
             </div>
           </div>

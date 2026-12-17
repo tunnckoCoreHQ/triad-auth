@@ -92,7 +92,7 @@ function RecentSessions() {
           <Line
             key={session.id}
             name={sessionName(session)}
-            detail={formatDay(session.createdAt)}
+            detail={session.current ? "This browser" : formatDay(session.createdAt)}
           />
         ))}
       </ul>

@@ -36,15 +36,14 @@ curl {{issuer}}/api/account/sessions -H "authorization: Bearer $TOKEN"
       "id": "whLaTUPIPgSxWK1NYOgMnMxgX6cqKK9C",
       "createdAt": "2026-12-17T01:39:45.194Z",
       "expiresAt": "2026-12-24T01:39:45.194Z",
-      "userAgent": null,
-      "ipAddress": null,
+      "device": "Chrome on Android",
       "current": false
     }
   ]
 }
 ```
 
-`current` marks the Triad Session that issued the token. Triad stores no IP address or user agent, so those fields are always `null`. `listApps` returns `{ "apps": [{ "id", "name", "scopes", "approvedAt" }] }`, where `id` is the client ID and `approvedAt` is the time of the last approval.
+`current` marks the Triad Session that issued the token. `device` is the browser and the system, and nothing more. It is `null` for a sign-in without a browser. Triad stores no IP address and no full user agent. `listApps` returns `{ "apps": [{ "id", "name", "scopes", "approvedAt" }] }`, where `id` is the client ID and `approvedAt` is the time of the last approval.
 
 `listPasskeys` and `listWallets` also return `attachable`. It is `false` for accounts with a wallet or Key Identity Source, which cannot attach either. `listWallets` returns `shared`, the wallet that each connected app sees.
 

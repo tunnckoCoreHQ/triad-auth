@@ -101,8 +101,7 @@ export async function execute(
           id: session.id,
           createdAt: session.createdAt,
           expiresAt: session.expiresAt,
-          userAgent: session.userAgent,
-          ipAddress: session.ipAddress,
+          device: session.userAgent,
         })
         .from(session)
         .where(and(eq(session.userId, userId), gt(session.expiresAt, new Date())));

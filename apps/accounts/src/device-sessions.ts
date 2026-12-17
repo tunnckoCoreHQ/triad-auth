@@ -1,7 +1,16 @@
 import { isAuthenticationProvider, IDENTITY_SOURCE_NAMES } from "identity/sources";
 
-import { leave, tokenAccount, type Session } from "./auth";
-import { isRecord, issuer } from "./issuer";
+import {
+  continueElsewhere,
+  isCallback,
+  leave,
+  origin,
+  redeem,
+  startAuthorization,
+  tokenAccount,
+  type Session,
+} from "./auth";
+import { destination, isRecord, issuer } from "./issuer";
 
 export type DeviceSession = {
   token: string;
@@ -15,8 +24,9 @@ export function sourceName(provider: string): string {
   return isAuthenticationProvider(provider) ? IDENTITY_SOURCE_NAMES[provider] : provider;
 }
 
-export function sessionName({ current, userAgent }: Session): string {
-  return userAgent ?? (current ? "This browser" : "Another device");
+// A sign-in without a browser has no device name.
+export function sessionName({ device }: Session): string {
+  return device ?? "Unknown device";
 }
 
 export async function loadSessions() {
@@ -66,6 +76,27 @@ export async function activeSession(): Promise<DeviceSession | undefined> {
   const { activeAccountSub, sessions } = await loadSessions();
 
   return sessions?.find((session) => session.accountSub === activeAccountSub);
+}
+
+// Gives this tab access to another account of this browser. The page stays, unless that account has
+// not approved Accounts yet and the person has to do that first.
+export async function switchAccount({ token }: DeviceSession) {
+  const failure = "Could not switch to this account.";
+  await issuer("/api/auth/multi-session/set-active", failure, { sessionToken: token });
+
+  const { url, transaction } = await startAuthorization("select_account");
+  const chooser = destination(await issuer(url.slice(origin.length), failure), failure);
+  const chosen = await issuer("/api/auth/oauth2/continue", failure, {
+    selected: true,
+    oauth_query: new URL(chooser).search.slice(1),
+  });
+  const next = new URL(destination(chosen, failure));
+  if (isCallback(next)) {
+    await redeem(next.searchParams, transaction);
+    return;
+  }
+
+  continueElsewhere(next.href, transaction, location.pathname);
 }
 
 // Ends the Triad session of this account in this browser. Other accounts stay signed in.

@@ -8,6 +8,7 @@ import { isRecord } from "../../utils";
 import { triadDatabase } from "../database";
 import { deviceCode } from "../drizzle-schema";
 import type { TriadEnv } from "../env";
+import { deviceName } from "./device-name";
 import { validateEncryptionSecrets } from "./encryption";
 import { captureProviderProfile, sealProfileEncryptedData } from "./profile";
 import {
@@ -143,11 +144,13 @@ function stripProviderTokens(account: Partial<Account> & Record<string, unknown>
   };
 }
 
-function clearSessionRequestMetadata(session: Record<string, unknown>) {
+// Better Auth hands over the address and the full user agent. Only the short device name stays.
+// It merges the result into the record, so each value is replaced where it occurs.
+function withoutRequestMetadata(session: Record<string, unknown>) {
   return {
     ...session,
-    ipAddress: null,
-    userAgent: null,
+    ...("ipAddress" in session ? { ipAddress: null } : {}),
+    ...("userAgent" in session ? { userAgent: deviceName(session.userAgent) } : {}),
   };
 }
 
@@ -269,7 +272,7 @@ export function createIdentityConfiguration(env: TriadEnv) {
 
             return {
               data: {
-                ...clearSessionRequestMetadata(session),
+                ...withoutRequestMetadata(session),
                 ...(authenticationChainId ? { authenticationChainId } : {}),
               },
             };
@@ -277,7 +280,7 @@ export function createIdentityConfiguration(env: TriadEnv) {
         },
         update: {
           before: async (session, _context) => ({
-            data: clearSessionRequestMetadata(session),
+            data: withoutRequestMetadata(session),
           }),
         },
       },
