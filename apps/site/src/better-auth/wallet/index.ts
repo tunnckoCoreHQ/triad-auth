@@ -273,15 +273,9 @@ async function passkeyById(database: TriadDatabase, userId: string, passkeyId: s
     .get();
 }
 
-function requireSameOrigin(request: Request, env: TriadEnv): void {
-  let expectedOrigin: string;
-  try {
-    expectedOrigin = new URL(env.AUTH_ORIGIN).origin;
-  } catch {
-    throw new WalletBrokerError(500, "server_error", "Wallet broker origin is invalid");
-  }
-  if (request.headers.get("origin") !== expectedOrigin) {
-    throw new WalletBrokerError(403, "forbidden", "Wallet requests require the Triad origin");
+function requireAccountsOrigin(request: Request, env: TriadEnv): void {
+  if (request.headers.get("origin") !== accountsOrigin(env.AUTH_ORIGIN)) {
+    throw new WalletBrokerError(403, "forbidden", "Wallet requests require the Accounts origin");
   }
 }
 
@@ -649,7 +643,7 @@ async function verifyStoredPasskeyAssertion(
     verification = await verifyAuthenticationResponse({
       response,
       expectedChallenge: challenge,
-      expectedOrigin: [origin.origin, accountsOrigin(origin.origin)],
+      expectedOrigin: accountsOrigin(origin.origin),
       expectedRPID: origin.hostname,
       credential: {
         id: passkey.credentialID,
@@ -946,7 +940,7 @@ export async function handleWalletBrokerRequest(
   }
 
   try {
-    requireSameOrigin(request, env);
+    requireAccountsOrigin(request, env);
     const pathname = new URL(request.url).pathname;
     if (pathname === "/api/wallet/inspect") {
       return await inspectWalletRequest(request, env, auth);

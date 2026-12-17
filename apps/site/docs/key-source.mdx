@@ -124,7 +124,7 @@ A Deactivation Event has the same members without `nextKeyDigest`. It ends every
 With the session cookie, an agent completes the consent step itself. Send `Origin` set to `{{issuer}}` on every POST that carries the cookie, or Triad answers `403`.
 
 1. Request the authorization URL from the [sign-in guide](/sign-in) with the cookie and without following redirects. To approve a [Device Request](/device) instead, request `{{issuer}}/api/auth/oauth2/authorize?user_code=...`.
-2. Triad answers with a redirect to `/consent?...`. Keep the query string after `?`. When an earlier Consent already covers the scopes, the redirect goes to the callback with the code instead, and the next step is not needed.
+2. Triad answers with a redirect to `{{accounts}}/consent?...`. Keep the query string after `?`. When an earlier Consent already covers the scopes, the redirect goes to the callback with the code instead, and the next step is not needed.
 3. Post the decision:
 
 ```js

@@ -103,7 +103,7 @@ export function createPasskeyAuthentication(
   const passkeyPlugin = passkey({
     rpID: origin.hostname,
     rpName: "Triad",
-    origin: [origin.origin, accountsOrigin(origin.origin)],
+    origin: accountsOrigin(origin.origin),
     authenticatorSelection: {
       residentKey: "required",
       userVerification: "required",

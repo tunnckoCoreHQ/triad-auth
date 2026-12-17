@@ -22,15 +22,7 @@ interface WorkerServices<Configuration> {
 }
 
 const WALLET_API_BASE_PATH = "/api/wallet";
-const ACCOUNTS_CORS_PATHS = new Set([
-  `${AUTH_BASE_PATH}/.well-known/openid-configuration`,
-  `${AUTH_BASE_PATH}/.well-known/oauth-authorization-server`,
-  `${AUTH_BASE_PATH}/oauth2/token`,
-  `${AUTH_BASE_PATH}/oauth2/userinfo`,
-  `${AUTH_BASE_PATH}/oauth2/revoke`,
-  `${AUTH_BASE_PATH}/jwks`,
-  `/.well-known/oauth-protected-resource${accountPath}`,
-]);
+const PROTECTED_RESOURCE_PATH = "/.well-known/oauth-protected-resource";
 const SECURITY_HEADERS: Record<string, string> = {
   "content-security-policy": [
     "default-src 'self'",
@@ -55,7 +47,7 @@ export function isAuthPath(pathname: string): boolean {
 }
 
 function crossOriginOpenerPolicy(pathname: string): "same-origin" | "unsafe-none" {
-  if (isAuthPath(pathname) || pathname === "/consent" || pathname === "/consent/") {
+  if (isAuthPath(pathname)) {
     return "unsafe-none";
   }
 
@@ -63,7 +55,7 @@ function crossOriginOpenerPolicy(pathname: string): "same-origin" | "unsafe-none
 }
 
 function protectedResourceDocument(url: URL, env: TriadEnv) {
-  if (!url.pathname.startsWith("/.well-known/oauth-protected-resource")) {
+  if (!url.pathname.startsWith(PROTECTED_RESOURCE_PATH)) {
     return undefined;
   }
 
@@ -99,54 +91,44 @@ export function createWorker<Configuration>(services: WorkerServices<Configurati
   return {
     async fetch(request, env, _context) {
       const url = new URL(request.url);
-      const account = url.pathname === accountPath || url.pathname.startsWith(`${accountPath}/`);
-      const cors = account || ACCOUNTS_CORS_PATHS.has(url.pathname);
+      const within = (base: string) => url.pathname === base || url.pathname.startsWith(`${base}/`);
+      if (!within("/api") && !within(PROTECTED_RESOURCE_PATH)) {
+        return withSecurityHeaders(await services.fetchAssets(request, env), env, url.pathname);
+      }
+
+      // Accounts runs every interactive screen and calls the issuer with its cookies.
       const origin = request.headers.get("origin");
       const respond = (response: Response) => {
         const secured = withSecurityHeaders(response, env, url.pathname);
-        if (cors) {
-          secured.headers.append("vary", "Origin");
-          if (origin && origin === accountsOrigin(env.AUTH_ORIGIN)) {
-            secured.headers.set("access-control-allow-origin", origin);
-            secured.headers.set("access-control-expose-headers", "WWW-Authenticate");
-            secured.headers.set("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
-            secured.headers.set("access-control-allow-headers", "Authorization, Content-Type");
-          }
+        secured.headers.append("vary", "Origin");
+        if (origin && origin === accountsOrigin(env.AUTH_ORIGIN)) {
+          secured.headers.set("access-control-allow-origin", origin);
+          secured.headers.set("access-control-allow-credentials", "true");
+          secured.headers.set("access-control-expose-headers", "WWW-Authenticate");
+          secured.headers.set("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
+          secured.headers.set("access-control-allow-headers", "Authorization, Content-Type");
         }
         return secured;
       };
-      if (cors && request.method === "OPTIONS") {
+      if (request.method === "OPTIONS") {
         return respond(new Response(null, { status: 204 }));
       }
-      if (account) {
+      if (within(accountPath)) {
         return respond(await handleAccountRequest(request, env, getAuth(env)));
       }
-      const resourceDocument = protectedResourceDocument(url, env);
-      if (resourceDocument) {
-        return respond(Response.json(resourceDocument));
+      if (within(WALLET_API_BASE_PATH)) {
+        return respond(await services.handleWalletBroker(request, env, getAuth(env)));
       }
-
-      if (
-        url.pathname === WALLET_API_BASE_PATH ||
-        url.pathname.startsWith(`${WALLET_API_BASE_PATH}/`)
-      ) {
-        return withSecurityHeaders(
-          await services.handleWalletBroker(request, env, getAuth(env)),
-          env,
-          url.pathname,
-        );
-      }
-
       if (isAuthPath(url.pathname)) {
-        const authResponse = await getAuth(env).handler(request);
-
-        return respond(authResponse);
+        return respond(await getAuth(env).handler(request));
       }
+      const resourceDocument = protectedResourceDocument(url, env);
 
-      if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-        return respond(Response.json({ error: "not_found" }, { status: 404 }));
-      }
-      return withSecurityHeaders(await services.fetchAssets(request, env), env, url.pathname);
+      return respond(
+        resourceDocument
+          ? Response.json(resourceDocument)
+          : Response.json({ error: "not_found" }, { status: 404 }),
+      );
     },
   } satisfies ExportedHandler<TriadEnv>;
 }

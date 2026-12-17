@@ -130,14 +130,11 @@ describe("Triad Better Auth platform options", () => {
     },
   );
 
-  it("disables password auth and trusts only the canonical origin", () => {
+  it("disables password auth and trusts only the Accounts origin beyond its own", () => {
     const options = createTriadAuthOptions(createEnv());
 
     expect(options.emailAndPassword).toEqual({ enabled: false });
-    expect(options.trustedOrigins).toEqual([
-      "https://auth.example.com",
-      "https://app.auth.example.com",
-    ]);
+    expect(options.trustedOrigins).toEqual(["https://app.auth.example.com"]);
     expect(options.advanced.disableCSRFCheck).toBe(false);
     expect(options.advanced.disableOriginCheck).toBe(false);
     expect(options.advanced.ipAddress).toEqual({ ipAddressHeaders: ["cf-connecting-ip"] });
@@ -183,7 +180,7 @@ describe("Triad Better Auth platform options", () => {
       baseURL: "https://auth.example.com",
       basePath: "/api/auth",
       secret: "test-secret-that-is-at-least-32-characters",
-      trustedOrigins: ["https://auth.example.com", "https://app.auth.example.com"],
+      trustedOrigins: ["https://app.auth.example.com"],
       emailAndPassword: { enabled: false },
       advanced: {
         cookiePrefix: "preserved",

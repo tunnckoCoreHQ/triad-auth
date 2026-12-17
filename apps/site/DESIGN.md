@@ -2,7 +2,7 @@
 
 ## Direction
 
-A black-box identity switchboard: true near-black, hard rectangular structure, oversized compressed headings, and a coral-orange signal color. The landing page is brand-led; consent, device authorization, and account management are product-led versions of the same system.
+A black-box identity switchboard: true near-black, hard rectangular structure, oversized compressed headings, and a coral-orange signal color. The landing page is brand-led; the Accounts screens for sign-in, consent, device approval, wallet authorization and account management are product-led versions of the same system.
 
 ## Color
 

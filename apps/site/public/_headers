@@ -9,14 +9,6 @@
   Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
-/consent
-  ! Cross-Origin-Opener-Policy
-  Cross-Origin-Opener-Policy: unsafe-none
-
-/consent/*
-  ! Cross-Origin-Opener-Policy
-  Cross-Origin-Opener-Policy: unsafe-none
-
 /*.md
   Content-Type: text/markdown; charset=utf-8
 

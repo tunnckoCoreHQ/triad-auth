@@ -46,7 +46,7 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Client Application**: Software that asks Triad to authenticate an account, disclose claims, or authorize a wallet operation. _Avoid_: Client when a person or device is meant
 
-**Accounts**: The Client Application that Triad runs for Account Holders to manage their own Triad Account: its Triad Sessions, connected Client Applications, Passkeys, Attached Wallets and deletion. _Avoid_: Issuer, dashboard
+**Accounts**: The Triad app that shows every screen an Account Holder sees: sign-in, account selection, Consent, Device Request approval and Wallet Authorization. It is also the Client Application through which Account Holders manage their own Triad Account: its Triad Sessions, connected Client Applications, Passkeys, Attached Wallets and deletion. _Avoid_: Issuer, dashboard
 
 **Client ID**: The stable identifier of a Client Application. _Avoid_: Pairwise Subject
 

@@ -242,6 +242,28 @@ interface PasskeyList {
   attachable: boolean;
 }
 
+it("refuses a passkey created on the issuer origin", async () => {
+  const issuer = await createIssuer();
+  const { cookie } = await googleAccount(issuer);
+  const token = await issueToken(issuer, cookie);
+  const started = await api(issuer, token, "POST", "/passkeys/options", { name: "Laptop" });
+  const { options, state } = await started.json<{
+    options: { challenge: string; rp: { id: string }; user: { id: string } };
+    state: string;
+  }>();
+
+  const attached = await api(issuer, token, "POST", "/passkeys", {
+    name: "Laptop",
+    response: createAuthenticator(ISSUER).register(options),
+    state,
+  });
+
+  expect(attached.status).toBe(400);
+  await expect((await api(issuer, token, "GET", "/passkeys")).json()).resolves.toMatchObject({
+    passkeys: [],
+  });
+});
+
 it(
   "attaches a passkey created on the Accounts origin, turns on its wallet, and removes it",
   { timeout: 15_000 },
@@ -429,12 +451,12 @@ it(
       body: "{}",
     });
     const message = [
-      "auth.example.com wants you to sign in with your Ethereum account:",
+      "app.auth.example.com wants you to sign in with your Ethereum account:",
       address,
       "",
       "Sign in to Triad.",
       "",
-      "URI: https://auth.example.com",
+      "URI: https://app.auth.example.com",
       "Version: 1",
       "Chain ID: 1",
       `Nonce: ${(await nonce.json<{ nonce: string }>()).nonce}`,
