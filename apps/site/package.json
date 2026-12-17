@@ -19,6 +19,7 @@
     "@better-auth/passkey": "catalog:better-auth",
     "@fontsource-variable/archivo": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@modelcontextprotocol/server": "catalog:",
     "@noble/curves": "catalog:crypto",
     "@noble/hashes": "catalog:crypto",
     "@paralleldrive/cuid2": "3.3.0",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:types",
+    "@modelcontextprotocol/client": "catalog:",
     "@types/bun": "catalog:types",
     "@types/node": "catalog:types",
     "astro": "catalog:",

@@ -16,6 +16,7 @@ function json(schema: z.ZodType) {
 function describe(operation: Operation) {
   return {
     operationId: operation.name,
+    summary: operation.summary,
     security: [{ accountOAuth: [operation.scope] }],
     parameters: pathParameters(operation).map((name) => ({
       name,

@@ -71,7 +71,6 @@ describe("Triad Better Auth integration configuration", () => {
     });
     expect(configuration.rateLimit).toMatchObject({ storage: "database" });
     expect(configuration.plugins.map((plugin) => plugin.id)).toEqual([
-      "accounts-only-device-scopes",
       "triad-public-dcr-guard",
       "device-authorization",
       "siwx",
@@ -120,10 +119,9 @@ describe("Triad Better Auth integration configuration", () => {
         "wallets:write",
       ],
     });
-    expect(providerPlugin.options.extensions).toHaveLength(3);
-    expect(providerPlugin.options.extensions?.[0]?.name).toBe("accounts-only-scopes");
-    expect(providerPlugin.options.extensions?.[1]?.claims).toBeDefined();
-    expect(providerPlugin.options.extensions?.[2]?.clientDiscovery).toMatchObject({ id: "cimd" });
+    expect(providerPlugin.options.extensions).toHaveLength(2);
+    expect(providerPlugin.options.extensions?.[0]?.claims).toBeDefined();
+    expect(providerPlugin.options.extensions?.[1]?.clientDiscovery).toMatchObject({ id: "cimd" });
     expect(jwtPlugin.options).toEqual({
       disableSettingJwtHeader: true,
       jwks: { keyPairConfig: { alg: "ES256" } },
@@ -164,6 +162,23 @@ describe("Triad Better Auth integration configuration", () => {
         disabled: false,
         identifier: "https://auth.example.com/api/account",
         name: "Triad Accounts",
+      },
+      {
+        accessTokenTtl: 300,
+        allowedScopes: [
+          "sessions:read",
+          "sessions:revoke",
+          "apps:read",
+          "apps:revoke",
+          "account:delete",
+          "passkeys:read",
+          "passkeys:write",
+          "wallets:read",
+          "wallets:write",
+        ],
+        disabled: false,
+        identifier: "https://auth.example.com/api/account/mcp",
+        name: "Triad Accounts MCP",
       },
     ]);
     expect(providerPlugin.options.scopes).toEqual([

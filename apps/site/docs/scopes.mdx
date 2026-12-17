@@ -37,18 +37,18 @@ Claims arrive in the ID token and from the UserInfo endpoint, never in the acces
 
 ## Account scopes
 
-Each account scope allows operations on the [account API](/account-api). Triad grants the two scopes marked "Accounts only" to its own Accounts app and to no other client. Request only the operations the current task needs. A request with only account scopes needs no `openid` and returns no ID token.
+Each account scope allows operations on the [account API](/account-api). Request only the operations the current task needs. A request with only account scopes needs no `openid` and returns no ID token.
 
-| Scope | Operation |
-| --- | --- |
-| `sessions:read` | List the active Triad Sessions |
-| `sessions:revoke` | End one Triad Session |
-| `apps:read` | List connected Client Applications and their scopes |
-| `apps:revoke` | Remove the access of one Client Application |
-| `passkeys:read` | List passkeys |
-| `passkeys:write` | Attach and remove passkeys, and enable Wallet Capability. Accounts only |
-| `wallets:read` | List attached wallets and the wallet each app sees |
-| `wallets:write` | Attach and remove wallets, and choose the wallet each app sees. Accounts only |
-| `account:delete` | Delete the Triad Account |
+| Scope             | Operation                                                      |
+| ----------------- | -------------------------------------------------------------- |
+| `sessions:read`   | List the active Triad Sessions                                 |
+| `sessions:revoke` | End one Triad Session                                          |
+| `apps:read`       | List connected Client Applications and their scopes            |
+| `apps:revoke`     | Remove the access of one Client Application                    |
+| `passkeys:read`   | List passkeys                                                  |
+| `passkeys:write`  | Attach and remove passkeys, and enable Wallet Capability       |
+| `wallets:read`    | List attached wallets and the wallet each app sees             |
+| `wallets:write`   | Attach and remove wallets, and choose the wallet each app sees |
+| `account:delete`  | Delete the Triad Account                                       |
 
 Deletion, and attaching a passkey or wallet, also need a sign-in from the last 5 minutes. A person signs in again. The holder of a [key pair](/key-source) signs again with it.

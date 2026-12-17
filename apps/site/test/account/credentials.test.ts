@@ -1,5 +1,4 @@
 import { base64urlnopad } from "@scure/base";
-import { makeSignature } from "better-auth/crypto";
 import { decodeJwt } from "jose";
 import { afterEach, expect, it, vi } from "vitest";
 import { signPrfWallet } from "wallets/signatures";
@@ -12,6 +11,7 @@ import { handleWalletBrokerRequest } from "../../src/better-auth/wallet";
 import { createWorker } from "../../src/index";
 import { createTestDatabase } from "../database";
 import { createAuthenticator } from "./authenticator";
+import { googleAccount } from "./google-account";
 
 const ISSUER = "https://auth.example.com";
 const ACCOUNTS = "https://app.auth.example.com";
@@ -96,35 +96,11 @@ async function createIssuer() {
       env,
       {} as ExecutionContext,
     );
-  const setup = createTriadAuth(env, createTriadConfiguration(env));
 
-  return { env, database, fetch, setup };
+  return { env, database, fetch };
 }
 
 type Issuer = Awaited<ReturnType<typeof createIssuer>>;
-
-// A Google account signed in on the issuer, as the social callback leaves it.
-async function googleAccount(issuer: Issuer, seed = "a") {
-  const context = await issuer.setup.$context;
-  const accountSub = `acc_${seed.repeat(64)}`;
-  await context.internalAdapter.createUser(
-    {
-      name: accountSub,
-      email: `${accountSub}@identity.invalid`,
-      emailVerified: false,
-      provider: "google",
-      providerSub: `pid_google_${seed.repeat(64)}`,
-    },
-    { method: "google" },
-  );
-  const { token } = await context.internalAdapter.createSession(accountSub);
-  const signed = `${token}.${await makeSignature(token, context.secret)}`;
-
-  return {
-    accountSub,
-    cookie: `${context.authCookies.sessionToken.name}=${encodeURIComponent(signed)}`,
-  };
-}
 
 function authorize(
   issuer: Issuer,
@@ -188,18 +164,16 @@ async function issueToken(
 }
 
 it(
-  "grants the passkey and wallet write scopes only to the stage's Accounts client",
+  "grants the passkey and wallet write scopes to every client the Account Holder approves",
   { timeout: 15_000 },
   async () => {
     const issuer = await createIssuer();
-    const { cookie } = await googleAccount(issuer);
+    const { cookie } = await googleAccount(issuer.env);
 
-    for (const scope of ["passkeys:read passkeys:write", "wallets:write"]) {
-      const refused = await authorize(issuer, cookie, OTHER_CLIENT, scope, "x".repeat(43));
-      const location = new URL(refused.headers.get("location") ?? "", ISSUER);
-      expect(location.origin + location.pathname).toBe(OTHER_CLIENT.callback);
-      expect(location.searchParams.get("error")).toBe("invalid_scope");
-    }
+    const asked = await authorize(issuer, cookie, OTHER_CLIENT, ALL_SCOPES, "x".repeat(43));
+    expect(new URL(asked.headers.get("location") ?? "", ISSUER).pathname).toBe("/consent");
+    const token = await issueToken(issuer, cookie, ALL_SCOPES, OTHER_CLIENT);
+    expect(decodeJwt(token).scope).toBe(ALL_SCOPES);
     const registration = await issuer.fetch("/api/auth/oauth2/register", {
       method: "POST",
       headers: { origin: ISSUER, "content-type": "application/json" },
@@ -216,12 +190,7 @@ it(
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id, scope: "wallets:write", resource: RESOURCE }),
     });
-    expect(device.status).toBe(400);
-    await expect(device.json()).resolves.toMatchObject({ error: "invalid_scope" });
-
-    expect(decodeJwt(await issueToken(issuer, cookie)).scope).toBe(ALL_SCOPES);
-    const reader = await issueToken(issuer, cookie, "passkeys:read wallets:read", OTHER_CLIENT);
-    expect(decodeJwt(reader).scope).toBe("passkeys:read wallets:read");
+    expect(device.status).toBe(200);
   },
 );
 
@@ -244,7 +213,7 @@ interface PasskeyList {
 
 it("refuses a passkey created on the issuer origin", async () => {
   const issuer = await createIssuer();
-  const { cookie } = await googleAccount(issuer);
+  const { cookie } = await googleAccount(issuer.env);
   const token = await issueToken(issuer, cookie);
   const started = await api(issuer, token, "POST", "/passkeys/options", { name: "Laptop" });
   const { options, state } = await started.json<{
@@ -269,7 +238,7 @@ it(
   { timeout: 15_000 },
   async () => {
     const issuer = await createIssuer();
-    const { cookie } = await googleAccount(issuer);
+    const { cookie } = await googleAccount(issuer.env);
     const token = await issueToken(issuer, cookie);
     const authenticator = createAuthenticator(ACCOUNTS);
     const list = async () => (await api(issuer, token, "GET", "/passkeys")).json<PasskeyList>();
@@ -335,7 +304,7 @@ it(
   async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const issuer = await createIssuer();
-    const { cookie } = await googleAccount(issuer);
+    const { cookie } = await googleAccount(issuer.env);
     vi.setSystemTime(Date.now() + 10 * 60_000);
     const token = await issueToken(issuer, cookie);
 
@@ -387,7 +356,7 @@ it(
   { timeout: 15_000 },
   async () => {
     const issuer = await createIssuer();
-    const { accountSub, cookie } = await googleAccount(issuer);
+    const { accountSub, cookie } = await googleAccount(issuer.env);
     const token = await issueToken(issuer, cookie);
     const list = async () => (await api(issuer, token, "GET", "/wallets")).json<WalletList>();
     const now = new Date();
@@ -491,42 +460,16 @@ it(
   },
 );
 
-it(
-  "publishes every credential operation in OpenAPI and as an MCP tool with the same checks",
-  { timeout: 15_000 },
-  async () => {
-    const issuer = await createIssuer();
-    const { cookie } = await googleAccount(issuer);
-    const reader = await issueToken(issuer, cookie, "sessions:read");
-    const writer = await issueToken(issuer, cookie);
-
-    const document = await (
-      await issuer.fetch("/api/account/openapi.json")
-    ).json<{
-      paths: Record<string, Record<string, { operationId: string; requestBody?: unknown }>>;
-    }>();
-    expect(Object.keys(document.paths["/api/account/passkeys"] ?? {})).toEqual(["get", "post"]);
-    expect(document.paths["/api/account/wallets/shared/{app}"]?.put).toMatchObject({
-      operationId: "shareWallet",
-      requestBody: { required: true },
-    });
-
-    const rpc = (token: string, method: string, params?: unknown) =>
-      api(issuer, token, "POST", "/mcp", { jsonrpc: "2.0", id: 1, method, params });
-    const { result } = await (
-      await rpc(writer, "tools/list")
-    ).json<{
-      result: { tools: Array<{ name: string }> };
-    }>();
-    expect(result.tools.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(["listPasskeys", "attachPasskey", "attachWallet", "shareWallet"]),
-    );
-    const listPasskeys = { name: "listPasskeys" };
-    expect((await rpc(reader, "tools/call", listPasskeys)).status).toBe(403);
-    await expect((await rpc(writer, "tools/call", listPasskeys)).json()).resolves.toMatchObject({
-      result: { content: [{ type: "text", text: '{"passkeys":[],"attachable":true}' }] },
-    });
-    const share = { name: "shareWallet", arguments: { app: "wallet-app", address: "0x1" } };
-    expect((await rpc(reader, "tools/call", share)).status).toBe(403);
-  },
-);
+it("publishes every credential operation in OpenAPI", { timeout: 15_000 }, async () => {
+  const issuer = await createIssuer();
+  const document = await (
+    await issuer.fetch("/api/account/openapi.json")
+  ).json<{
+    paths: Record<string, Record<string, { operationId: string; requestBody?: unknown }>>;
+  }>();
+  expect(Object.keys(document.paths["/api/account/passkeys"] ?? {})).toEqual(["get", "post"]);
+  expect(document.paths["/api/account/wallets/shared/{app}"]?.put).toMatchObject({
+    operationId: "shareWallet",
+    requestBody: { required: true },
+  });
+});

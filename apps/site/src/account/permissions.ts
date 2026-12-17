@@ -8,8 +8,8 @@ export const accountPermissions = {
   "account:delete": "Permanently delete your Triad account and its data after a fresh sign-in.",
   "passkeys:read": "List the passkeys that sign in to your account.",
   "passkeys:write":
-    "Attach and remove passkeys, and turn on wallets for them, after a fresh sign-in.",
+    "Attach passkeys that can sign in to your account, remove them, and turn on their wallets.",
   "wallets:read": "List your attached wallets and which wallet each app sees.",
   "wallets:write":
-    "Attach and remove wallets after a fresh sign-in, and pick the wallet each app sees.",
+    "Attach wallets that can sign in to your account, remove them, and pick the one each app sees.",
 } satisfies Record<AccountScope, string>;

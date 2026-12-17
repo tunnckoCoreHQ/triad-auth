@@ -167,7 +167,7 @@ it("requires fresh grant authentication even for newly minted tokens", async () 
   expect(await database.select({ id: user.id }).from(user)).toEqual([{ id: "bob" }]);
 });
 
-it("publishes Better Auth and account operations and applies scopes to generated tools", async () => {
+it("publishes Better Auth and account operations and keeps account tokens off the MCP server", async () => {
   const { send, anonymous } = await setup();
   const response = await anonymous("/openapi.json", {});
   const document = await response.json<{
@@ -204,23 +204,12 @@ it("publishes Better Auth and account operations and applies scopes to generated
       },
     },
   });
-  const rpc = { jsonrpc: "2.0", id: 1 };
-  const initialize = await anonymous("/mcp", {
-    method: "POST",
-    body: JSON.stringify({ ...rpc, method: "initialize", params: {} }),
-  });
-  expect(initialize.status).toBe(401);
-  expect(initialize.headers.get("www-authenticate")).toContain(
-    'resource_metadata="https://auth.example.com/.well-known/oauth-protected-resource/api/account"',
-  );
-  const list = await send("/mcp", { scope: "sessions:read" }, "POST", {
-    ...rpc,
-    method: "tools/list",
-  });
-  expect(await list.json()).toMatchObject({
-    result: { tools: operations.map(({ name }) => ({ name })) },
-  });
-  const call = { ...rpc, method: "tools/call", params: { name: "listApps" } };
-  expect((await send("/mcp", { scope: "sessions:read" }, "POST", call)).status).toBe(403);
-  expect((await send("/mcp", { scope: "apps:read" }, "POST", call)).status).toBe(200);
+  const mcpMetadata =
+    'resource_metadata="https://auth.example.com/.well-known/oauth-protected-resource/api/account/mcp"';
+  const anonymousMcp = await anonymous("/mcp", { method: "POST", body: "{}" });
+  expect(anonymousMcp.status).toBe(401);
+  expect(anonymousMcp.headers.get("www-authenticate")).toContain(mcpMetadata);
+  const accountToken = await send("/mcp", { scope: "sessions:read" }, "POST", {});
+  expect(accountToken.status).toBe(401);
+  expect(accountToken.headers.get("www-authenticate")).toContain(mcpMetadata);
 });

@@ -74,7 +74,6 @@ export type TokenResourceOptions = Pick<OAuthOptions<Scope[]>, OAuthResourceOpti
 
 export interface TokenResourceFragment {
   oauthProviderOptions: TokenResourceOptions;
-  oauthProviderExtensions: readonly OAuthProviderExtension[];
 }
 
 export interface TokenCompositionDependencies {
@@ -361,7 +360,7 @@ export function createTokenComposition({
       resolveScopedProfileClaims(profileClaims, input.user, input.scopes),
     customUserInfoClaims: (input) =>
       resolveScopedProfileClaims(profileClaims, input.user, input.scopes),
-    extensions: [...resource.oauthProviderExtensions, claimsExtension],
+    extensions: [claimsExtension],
     advertisedMetadata,
   } satisfies Partial<OAuthOptions<Scope[]>>;
   const jwtOptions = {

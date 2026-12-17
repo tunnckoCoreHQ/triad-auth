@@ -42,6 +42,14 @@ const SECURITY_HEADERS: Record<string, string> = {
   "permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
 };
 
+// RFC 8414 puts the well-known segment before the path of the issuer.
+const ISSUER_METADATA_PATHS = new Map(
+  ["oauth-authorization-server", "openid-configuration"].map((name) => [
+    `/.well-known/${name}${AUTH_BASE_PATH}`,
+    `${AUTH_BASE_PATH}/.well-known/${name}`,
+  ]),
+);
+
 export function isAuthPath(pathname: string): boolean {
   return pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`);
 }
@@ -102,8 +110,9 @@ export function createWorker<Configuration>(services: WorkerServices<Configurati
   return {
     async fetch(request, env, _context) {
       const url = new URL(request.url);
+      const metadataPath = ISSUER_METADATA_PATHS.get(url.pathname);
       const within = (base: string) => url.pathname === base || url.pathname.startsWith(`${base}/`);
-      if (!within("/api") && !within(PROTECTED_RESOURCE_PATH)) {
+      if (!within("/api") && !within(PROTECTED_RESOURCE_PATH) && !metadataPath) {
         return withSecurityHeaders(await services.fetchAssets(request, env), env, url.pathname);
       }
 
@@ -130,10 +139,12 @@ export function createWorker<Configuration>(services: WorkerServices<Configurati
       if (within(WALLET_API_BASE_PATH)) {
         return respond(await services.handleWalletBroker(request, env, await getAuth(env)));
       }
-      if (isAuthPath(url.pathname)) {
+      if (metadataPath || isAuthPath(url.pathname)) {
         const { handler } = await getAuth(env);
 
-        return respond(await handler(request));
+        return respond(
+          await handler(metadataPath ? new Request(new URL(metadataPath, url), request) : request),
+        );
       }
       const resourceDocument = protectedResourceDocument(url, env);
 

@@ -93,7 +93,6 @@ export function createTriadConfiguration(env: TriadEnv) {
   const { extensions: tokenExtensions, ...tokenOptions } = tokenComposition.oauthProviderOptions;
   const accounts = accountsOrigin(env.AUTH_ORIGIN);
   const plugins = preservePluginTuple([
-    ...resourceFragment.betterAuthPlugins,
     ...admissionFragment.betterAuthPlugins,
     createTriadDeviceAuthorization(accounts),
     createWalletAuthentication(env),

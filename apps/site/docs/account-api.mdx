@@ -21,7 +21,7 @@ Request the [account scope](/scopes#account-scopes) for each operation, with `re
 
 Each one has its own [scope](/scopes#account-scopes). The [OpenAPI document]({{issuer}}/api/account/openapi.json) has every path, request and response.
 
-Triad grants `passkeys:write` and `wallets:write` only to its own Accounts app. Every other client gets `invalid_scope`, because a passkey or wallet attached to an account can sign in to it.
+A passkey or wallet attached to an account can sign in to it. Ask for `passkeys:write` and `wallets:write` only when the Account Holder wants your client to change how they sign in. The consent screen says so.
 
 A `GET` returns JSON. A `DELETE` or `PUT` returns `204` with no body.
 
@@ -62,13 +62,46 @@ The `WWW-Authenticate` header of an `invalid_token` response links the protected
 
 ## MCP tools
 
-The MCP server at `{{issuer}}/api/account/mcp` takes JSON-RPC 2.0 messages over `POST`. It supports `initialize`, `ping`, `tools/list` and `tools/call`, with protocol version `2025-06-18`. Each operation in the OpenAPI document is one tool with the same name. A tool takes the path parameters and the body fields of its operation as arguments, so `revokeSession` takes `{ "id": "..." }`.
+The MCP server at `{{issuer}}/api/account/mcp` uses MCP revision [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28) over Streamable HTTP. It keeps no session. Every request is a `POST` that carries its protocol version and client capabilities in `_meta`, and the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers. `server/discover` returns the supported versions, the capabilities and the server name. Clients of earlier revisions that start with `initialize` still work, one request at a time.
+
+Each operation in the OpenAPI document is one tool with the same name, so an agent can do everything a person can do in Accounts. A tool takes the path parameters and the body fields of its operation as arguments, so `revokeSession` takes `{ "id": "..." }`. A tool whose operation returns JSON declares an `outputSchema` and returns the JSON as `structuredContent` and as text. The other tools return the text `Done`. Tools that read are marked `readOnlyHint`, and tools that delete are marked `destructiveHint`. Any client may cache `server/discover` and `tools/list` for one hour.
 
 ```sh
 curl -X POST {{issuer}}/api/account/mcp \
   -H "authorization: Bearer $TOKEN" \
+  -H 'accept: application/json, text/event-stream' \
   -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listSessions"}}'
+  -H 'mcp-protocol-version: 2026-07-28' \
+  -H 'mcp-method: tools/call' \
+  -H 'mcp-name: listSessions' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listSessions","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
 ```
 
-Every MCP request needs a valid access token. `tools/list` returns every tool. A tool call checks the scope like the HTTP operation and fails with the same status codes. A successful call returns the response body as text content, or `Deleted` for a `DELETE`. Tools that read are marked `readOnlyHint`, and tools that delete are marked `destructiveHint`.
+### Attach a wallet or a passkey
+
+An agent that holds the key of a wallet attaches it by itself. It calls `createWalletNonce`, signs an [EIP-4361](https://eips.ethereum.org/EIPS/eip-4361) message and passes the message and the signature to `attachWallet`. The domain is the host of `{{accounts}}` and the URI is `{{accounts}}`.
+
+A passkey lives on a device. The agent sends the person to `{{accounts}}/#passkeys` to create one. An agent with its own WebAuthn authenticator can use `createPasskeyOptions` and `attachPasskey` with the origin `{{accounts}}`.
+
+### Connect an MCP client
+
+The MCP server is a Protected Resource of its own. A request without a valid token gets `401`, and its `WWW-Authenticate` header links the [protected resource metadata]({{issuer}}/.well-known/oauth-protected-resource/api/account/mcp). Request tokens with `resource={{issuer}}/api/account/mcp`. The MCP server refuses a token issued for `{{issuer}}/api/account`, and the HTTP API refuses a token issued for the MCP server.
+
+The metadata lists only the read scopes, so a client starts with those and asks for more when a tool needs them. The issuer metadata at `{{issuer}}/api/auth/.well-known/openid-configuration` supports [Client ID Metadata Documents](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents): a client uses the HTTPS URL of its metadata document as its `client_id` and does not register. Every authorization response carries `iss` ([RFC 9207](https://datatracker.ietf.org/doc/html/rfc9207)). Check it against the issuer before you redeem the code.
+
+### Step up
+
+A tool call checks the scope and the sign-in time like the HTTP operation, before the tool runs:
+
+| Status | `WWW-Authenticate` | What the client does |
+| --- | --- | --- |
+| `403` | `error="insufficient_scope"` and the `scope` the tool needs | Authorizes again with its scopes and that `scope`, then calls the tool again. |
+| `401` | `error="insufficient_user_authentication"`, `max_age="300"` and the `scope` | Asks the person to sign in again, or the agent to sign with its key, then authorizes again. |
+
+Both challenges carry `resource_metadata`.
+
+## WebMCP
+
+Accounts also works for an agent inside the browser, such as a browser extension or a computer use agent. In a browser with [WebMCP](https://github.com/webmachinelearning/webmcp), every screen registers the tools `snapshot`, `query` and `act`. The agent reads the screen with the first two and presses, types and selects with `act`. It can do what the signed-in person can do, from sign-in and consent to deleting the account, and it needs no token.
+
+A control that changes the account carries a sentence that says what it does. Passkey and wallet prompts still belong to the browser and the wallet.

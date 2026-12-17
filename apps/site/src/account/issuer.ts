@@ -79,7 +79,7 @@ export function createIssuer(
   async function callAsSession(path: string, init: IssuerCall = {}) {
     const cookie = await sessionCookie();
     if (!cookie) {
-      return insufficientUserAuthentication();
+      return insufficientUserAuthentication(principal.resource);
     }
 
     return call(path, { ...init, cookies: [cookie, ...(init.cookies ?? [])] });
