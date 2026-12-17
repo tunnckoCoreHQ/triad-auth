@@ -3,7 +3,6 @@ import {
   DISCLOSURE_SCOPES,
   type DisclosureClaim,
   type DisclosureScope,
-  PROVIDER_DISCLOSURE_SCOPES,
   providerSupportsDisclosureScope,
 } from "identity/disclosures";
 import type { AuthenticationProvider } from "identity/sources";
