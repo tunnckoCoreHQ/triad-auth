@@ -9,16 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as DashboardRouteImport } from './routes/_dashboard'
 import { Route as CallbackRouteImport } from './routes/callback'
 import { Route as ConsentRouteImport } from './routes/consent'
 import { Route as DeviceRouteImport } from './routes/device'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as DashboardIndexRouteImport } from './routes/_dashboard/index'
+import { Route as DashboardAppsRouteImport } from './routes/_dashboard/apps'
+import { Route as DashboardPasskeysRouteImport } from './routes/_dashboard/passkeys'
+import { Route as DashboardSessionsRouteImport } from './routes/_dashboard/sessions'
+import { Route as DashboardWalletsRouteImport } from './routes/_dashboard/wallets'
 import { Route as WalletAuthorizeRouteImport } from './routes/wallet/authorize'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/_dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CallbackRoute = CallbackRouteImport.update({
@@ -41,6 +45,31 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAppsRoute = DashboardAppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPasskeysRoute = DashboardPasskeysRouteImport.update({
+  id: '/passkeys',
+  path: '/passkeys',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSessionsRoute = DashboardSessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardWalletsRoute = DashboardWalletsRouteImport.update({
+  id: '/wallets',
+  path: '/wallets',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const WalletAuthorizeRoute = WalletAuthorizeRouteImport.update({
   id: '/wallet/authorize',
   path: '/wallet/authorize',
@@ -48,29 +77,42 @@ const WalletAuthorizeRoute = WalletAuthorizeRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof DashboardIndexRoute
   '/callback': typeof CallbackRoute
   '/consent': typeof ConsentRoute
   '/device': typeof DeviceRoute
   '/sign-in': typeof SignInRoute
+  '/apps': typeof DashboardAppsRoute
+  '/passkeys': typeof DashboardPasskeysRoute
+  '/sessions': typeof DashboardSessionsRoute
+  '/wallets': typeof DashboardWalletsRoute
   '/wallet/authorize': typeof WalletAuthorizeRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
   '/consent': typeof ConsentRoute
   '/device': typeof DeviceRoute
   '/sign-in': typeof SignInRoute
+  '/apps': typeof DashboardAppsRoute
+  '/passkeys': typeof DashboardPasskeysRoute
+  '/sessions': typeof DashboardSessionsRoute
+  '/wallets': typeof DashboardWalletsRoute
   '/wallet/authorize': typeof WalletAuthorizeRoute
+  '/': typeof DashboardIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_dashboard': typeof DashboardRouteWithChildren
   '/callback': typeof CallbackRoute
   '/consent': typeof ConsentRoute
   '/device': typeof DeviceRoute
   '/sign-in': typeof SignInRoute
+  '/_dashboard/apps': typeof DashboardAppsRoute
+  '/_dashboard/passkeys': typeof DashboardPasskeysRoute
+  '/_dashboard/sessions': typeof DashboardSessionsRoute
+  '/_dashboard/wallets': typeof DashboardWalletsRoute
   '/wallet/authorize': typeof WalletAuthorizeRoute
+  '/_dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -80,27 +122,40 @@ export interface FileRouteTypes {
     | '/consent'
     | '/device'
     | '/sign-in'
+    | '/apps'
+    | '/passkeys'
+    | '/sessions'
+    | '/wallets'
     | '/wallet/authorize'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/callback'
     | '/consent'
     | '/device'
     | '/sign-in'
+    | '/apps'
+    | '/passkeys'
+    | '/sessions'
+    | '/wallets'
     | '/wallet/authorize'
+    | '/'
   id:
     | '__root__'
-    | '/'
+    | '/_dashboard'
     | '/callback'
     | '/consent'
     | '/device'
     | '/sign-in'
+    | '/_dashboard/apps'
+    | '/_dashboard/passkeys'
+    | '/_dashboard/sessions'
+    | '/_dashboard/wallets'
     | '/wallet/authorize'
+    | '/_dashboard/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  DashboardRoute: typeof DashboardRouteWithChildren
   CallbackRoute: typeof CallbackRoute
   ConsentRoute: typeof ConsentRoute
   DeviceRoute: typeof DeviceRoute
@@ -110,11 +165,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_dashboard': {
+      id: '/_dashboard'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/callback': {
@@ -145,6 +200,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_dashboard/': {
+      id: '/_dashboard/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/apps': {
+      id: '/_dashboard/apps'
+      path: '/apps'
+      fullPath: '/apps'
+      preLoaderRoute: typeof DashboardAppsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/passkeys': {
+      id: '/_dashboard/passkeys'
+      path: '/passkeys'
+      fullPath: '/passkeys'
+      preLoaderRoute: typeof DashboardPasskeysRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/sessions': {
+      id: '/_dashboard/sessions'
+      path: '/sessions'
+      fullPath: '/sessions'
+      preLoaderRoute: typeof DashboardSessionsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/wallets': {
+      id: '/_dashboard/wallets'
+      path: '/wallets'
+      fullPath: '/wallets'
+      preLoaderRoute: typeof DashboardWalletsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/wallet/authorize': {
       id: '/wallet/authorize'
       path: '/wallet/authorize'
@@ -155,8 +245,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DashboardRouteChildren {
+  DashboardAppsRoute: typeof DashboardAppsRoute
+  DashboardPasskeysRoute: typeof DashboardPasskeysRoute
+  DashboardSessionsRoute: typeof DashboardSessionsRoute
+  DashboardWalletsRoute: typeof DashboardWalletsRoute
+  DashboardIndexRoute: typeof DashboardIndexRoute
+}
+
+const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAppsRoute: DashboardAppsRoute,
+  DashboardPasskeysRoute: DashboardPasskeysRoute,
+  DashboardSessionsRoute: DashboardSessionsRoute,
+  DashboardWalletsRoute: DashboardWalletsRoute,
+  DashboardIndexRoute: DashboardIndexRoute,
+}
+
+const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
+  DashboardRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  DashboardRoute: DashboardRouteWithChildren,
   CallbackRoute: CallbackRoute,
   ConsentRoute: ConsentRoute,
   DeviceRoute: DeviceRoute,

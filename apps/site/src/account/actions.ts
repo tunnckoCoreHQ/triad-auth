@@ -36,16 +36,22 @@ async function listApps(db: TriadDatabase, userId: string) {
       id: oauthClient.clientId,
       name: oauthClient.name,
       scopes: oauthConsent.scopes,
+      approvedAt: oauthConsent.updatedAt,
     })
     .from(oauthConsent)
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
-    .where(eq(oauthConsent.userId, userId));
-  const apps = new Map<string, { id: string; name: string; scopes: string[] }>();
-  for (const grant of grants) {
-    const { id, name } = grant;
+    .where(eq(oauthConsent.userId, userId))
+    .orderBy(oauthConsent.updatedAt);
+  const apps = new Map<string, { id: string; name: string; scopes: string[]; approvedAt: Date }>();
+  for (const { id, name, approvedAt, ...grant } of grants) {
     const existing = apps.get(id)?.scopes ?? [];
     const granted = scopes.parse(JSON.parse(grant.scopes));
-    apps.set(id, { id, name: name ?? id, scopes: [...new Set([...existing, ...granted])] });
+    apps.set(id, {
+      id,
+      name: name ?? id,
+      scopes: [...new Set([...existing, ...granted])],
+      approvedAt,
+    });
   }
   return Response.json({ apps: [...apps.values()] });
 }

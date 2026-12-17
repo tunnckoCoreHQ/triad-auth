@@ -144,7 +144,9 @@ it("revokes only the caller's consent, including for device tokens without sid",
   const { send, database, clientId } = await setup();
   const claims = { scope: "apps:read", sid: undefined };
   expect(await (await send("/apps", claims)).json()).toEqual({
-    apps: [{ id: clientId, name: "Accounts", scopes: ACCOUNT_SCOPES }],
+    apps: [
+      { id: clientId, name: "Accounts", scopes: ACCOUNT_SCOPES, approvedAt: expect.any(String) },
+    ],
   });
   expect(
     (await send(`/apps/${encodeURIComponent(clientId)}`, { scope: "apps:revoke" }, "DELETE"))

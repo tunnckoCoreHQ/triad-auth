@@ -37,8 +37,8 @@ function Shell() {
       <head>
         <HeadContent />
       </head>
-      <body className="flex min-h-svh flex-col font-sans antialiased">
-        <header className="border-rule mx-auto flex w-full max-w-5xl items-center gap-3 border-b px-4 py-4 sm:px-6">
+      <body className="flex min-h-svh flex-col font-sans antialiased has-[[data-sections]]:max-lg:pb-16">
+        <header className="border-rule mx-auto flex w-full max-w-6xl items-center gap-3 border-b px-4 py-4 sm:px-6">
           <a
             className="hover:text-signal text-3xl leading-none font-black tracking-tighter"
             href={origin}
@@ -58,12 +58,12 @@ function Shell() {
             Docs <ArrowUpRight className="size-4" />
           </a>
         </header>
-        <main className="mx-auto grid w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
+        <main className="mx-auto grid w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
           <ClientOnly>
             <Outlet />
           </ClientOnly>
         </main>
-        <footer className="border-rule text-muted mx-auto flex w-full max-w-5xl flex-wrap gap-x-5 gap-y-2 border-t px-4 py-5 text-sm sm:px-6">
+        <footer className="border-rule text-muted mx-auto flex w-full max-w-6xl flex-wrap gap-x-5 gap-y-2 border-t px-4 py-5 text-sm sm:px-6">
           <a className="hover:text-signal" href={`${origin}/privacy`}>
             Privacy
           </a>

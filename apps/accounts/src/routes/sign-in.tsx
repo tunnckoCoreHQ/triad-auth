@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { hasInjectedWallet } from "wallets/injected";
 import { WALLET_FAMILIES, WALLET_NAMES } from "wallets/profiles";
 
+import { takeAccountToSwitchTo } from "../auth";
 import { AccountName } from "../components/account-name";
 import { Badge, Panel, Row } from "../components/panel";
 import { Failure, Loading, Screen, useStep } from "../components/screen";
@@ -44,8 +45,15 @@ function SignIn() {
 
   async function load() {
     setLoadError(undefined);
+    const accountSub = takeAccountToSwitchTo();
     try {
-      setSessions(await loadSessions());
+      const loaded = await loadSessions();
+      setSessions(loaded);
+
+      const chosen = loaded.sessions?.find((session) => session.accountSub === accountSub);
+      if (chosen && request && !(request instanceof Error)) {
+        await step.run(`continue-${chosen.token}`, () => continueAs(request, chosen));
+      }
     } catch (cause) {
       setLoadError(cause);
     }

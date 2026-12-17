@@ -18,7 +18,14 @@ const sessions = z.object({
   ),
 });
 const apps = z.object({
-  apps: z.array(z.object({ id, name: z.string(), scopes: z.array(z.string()) })),
+  apps: z.array(
+    z.object({
+      id,
+      name: z.string(),
+      scopes: z.array(z.string()),
+      approvedAt: z.iso.datetime(),
+    }),
+  ),
 });
 const passkeys = z.object({
   passkeys: z.array(

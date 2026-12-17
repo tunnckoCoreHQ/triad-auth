@@ -7,6 +7,7 @@ const issuer = `${origin}/api/auth`;
 const resource = `${origin}/api/account`;
 const transactionKey = "triad.request";
 const tokenKey = "triad.access";
+const switchKey = "triad.switch";
 
 export type Session = {
   id: string;
@@ -16,7 +17,7 @@ export type Session = {
   userAgent: string | null;
   ipAddress: string | null;
 };
-export type App = { id: string; name: string; scopes: string[] };
+export type App = { id: string; name: string; scopes: string[]; approvedAt: string };
 export type Identity = { sub: string; account_sub: string; provider_sub: string };
 export type Passkey = {
   id: string;
@@ -28,7 +29,7 @@ export type Passkey = {
   removable: boolean;
 };
 export type Wallet = { id: string; address: string; family: WalletFamily; removable: boolean };
-export type SharedWallet = { app: string; name: string; address: string };
+export type SharedWallet = { app: string; name: string; address: string | null };
 export type Account = {
   identity: Identity;
   sessions: Session[];
@@ -83,7 +84,12 @@ export function signedIn() {
   return Boolean(sessionStorage.getItem(tokenKey));
 }
 
-export async function signIn(prompt?: "login" | "select_account", returnTo = "/") {
+// With an account, the sign-in page continues as that account by itself.
+export async function signIn(
+  prompt?: "login" | "select_account",
+  returnTo = "/",
+  accountSub?: string,
+) {
   const { authorize } = await discovery();
   const state = randomValue();
   const verifier = randomValue();
@@ -100,7 +106,17 @@ export async function signIn(prompt?: "login" | "select_account", returnTo = "/"
   }
 
   sessionStorage.setItem(transactionKey, JSON.stringify({ state, verifier, returnTo }));
+  if (accountSub) {
+    sessionStorage.setItem(switchKey, accountSub);
+  }
   location.assign(`${authorize}?${query}`);
+}
+
+export function takeAccountToSwitchTo(): string | undefined {
+  const accountSub = sessionStorage.getItem(switchKey) ?? undefined;
+  sessionStorage.removeItem(switchKey);
+
+  return accountSub;
 }
 
 export async function exchange() {
@@ -191,6 +207,12 @@ export function account(path: string, method?: string, body?: unknown) {
   return request(resource + path, method, body);
 }
 
+function currentFirst(sessions: Session[]): Session[] {
+  return sessions.toSorted(
+    (a, b) => Number(b.current) - Number(a.current) || b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
 export async function loadAccount(): Promise<Account> {
   const config = await discovery();
   const [identity, { sessions }, { apps }, passkeys, wallets] = await Promise.all([
@@ -201,7 +223,7 @@ export async function loadAccount(): Promise<Account> {
     account("/wallets").then((response) => response.json()),
   ]);
 
-  return { identity, sessions, apps, passkeys, wallets };
+  return { identity, sessions: currentFirst(sessions), apps, passkeys, wallets };
 }
 
 export async function remove(kind: "sessions" | "apps" | "passkeys" | "wallets", id: string) {

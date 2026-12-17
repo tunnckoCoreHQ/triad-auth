@@ -1,6 +1,6 @@
 import { isAuthenticationProvider, IDENTITY_SOURCE_NAMES } from "identity/sources";
 
-import { leave, tokenAccount } from "./auth";
+import { leave, tokenAccount, type Session } from "./auth";
 import { isRecord, issuer } from "./issuer";
 
 export type DeviceSession = {
@@ -13,6 +13,10 @@ export type DeviceSession = {
 
 export function sourceName(provider: string): string {
   return isAuthenticationProvider(provider) ? IDENTITY_SOURCE_NAMES[provider] : provider;
+}
+
+export function sessionName({ current, userAgent }: Session): string {
+  return userAgent ?? (current ? "This browser" : "Another device");
 }
 
 export async function loadSessions() {

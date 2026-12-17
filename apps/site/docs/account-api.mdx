@@ -44,7 +44,7 @@ curl {{issuer}}/api/account/sessions -H "authorization: Bearer $TOKEN"
 }
 ```
 
-`current` marks the Triad Session that issued the token. Triad stores no IP address or user agent, so those fields are always `null`. `listApps` returns `{ "apps": [{ "id", "name", "scopes" }] }`, where `id` is the client ID.
+`current` marks the Triad Session that issued the token. Triad stores no IP address or user agent, so those fields are always `null`. `listApps` returns `{ "apps": [{ "id", "name", "scopes", "approvedAt" }] }`, where `id` is the client ID and `approvedAt` is the time of the last approval.
 
 `listPasskeys` and `listWallets` also return `attachable`. It is `false` for accounts with a wallet or Key Identity Source, which cannot attach either. `listWallets` returns `shared`, the wallet that each connected app sees.
 
@@ -81,7 +81,7 @@ curl -X POST {{issuer}}/api/account/mcp \
 
 An agent that holds the key of a wallet attaches it by itself. It calls `createWalletNonce`, signs an [EIP-4361](https://eips.ethereum.org/EIPS/eip-4361) message and passes the message and the signature to `attachWallet`. The domain is the host of `{{accounts}}` and the URI is `{{accounts}}`.
 
-A passkey lives on a device. The agent sends the person to `{{accounts}}/#passkeys` to create one. An agent with its own WebAuthn authenticator can use `createPasskeyOptions` and `attachPasskey` with the origin `{{accounts}}`.
+A passkey lives on a device. The agent sends the person to `{{accounts}}/passkeys` to create one. An agent with its own WebAuthn authenticator can use `createPasskeyOptions` and `attachPasskey` with the origin `{{accounts}}`.
 
 ### Connect an MCP client
 

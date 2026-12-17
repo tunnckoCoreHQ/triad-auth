@@ -2,6 +2,10 @@ export function formatDate(value: string) {
   return new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+export function formatDay(value: string) {
+  return new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
 export function passkeyCancelled(cause: unknown): never {
   if (cause instanceof Error && cause.name === "NotAllowedError") {
     throw new Error("The passkey prompt was closed or timed out. Try again.");

@@ -4,28 +4,26 @@ import { ReauthenticateError, signIn } from "../auth";
 import { Button } from "./ui/button";
 
 export function Panel({
-  id,
   icon,
   title,
   count,
+  action,
   children,
 }: {
-  id?: string;
   icon: ReactNode;
   title: string;
   count?: number;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section
-      id={id}
-      className="border-rule bg-surface grid min-w-0 scroll-mt-6 gap-5 border p-4 sm:p-6"
-    >
+    <section className="border-rule bg-surface grid min-w-0 gap-5 border p-4 sm:p-6">
       <h2 className="[&>svg]:text-signal flex items-center gap-3 text-lg font-bold">
         {icon} {title}
         {count !== undefined && (
           <span className="text-muted ml-auto font-mono text-xs">{count}</span>
         )}
+        {action && <span className="ml-auto">{action}</span>}
       </h2>
       {children}
     </section>
@@ -68,15 +66,7 @@ export function useAction(refresh: () => Promise<void>) {
   return { pending, error, run };
 }
 
-export function Problem({
-  error,
-  returnTo,
-  className = "",
-}: {
-  error: unknown;
-  returnTo: string;
-  className?: string;
-}) {
+export function Problem({ error }: { error: unknown }) {
   if (!(error instanceof Error)) {
     return null;
   }
@@ -84,11 +74,14 @@ export function Problem({
   return (
     <div
       role="alert"
-      className={`border-danger grid gap-3 border-l-2 pl-3 sm:flex sm:items-center sm:justify-between ${className}`}
+      className="border-danger grid gap-3 border-l-2 pl-3 sm:flex sm:items-center sm:justify-between"
     >
       <p className="text-danger text-sm">{error.message}</p>
       {error instanceof ReauthenticateError && (
-        <Button variant="outline" onClick={() => signIn("login", returnTo)}>
+        <Button
+          variant="outline"
+          onClick={() => signIn("login", location.pathname + location.search)}
+        >
           Sign in again
         </Button>
       )}
