@@ -24,6 +24,7 @@ jobs:
           persist-credentials: false
       - uses: ./.depot/actions/setup
       - run: pnpm check
+      - run: git diff --exit-code
 
   test:
     runs-on: depot-ubuntu-24.04-4

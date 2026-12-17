@@ -114,6 +114,17 @@ button {
   color: var(--signal);
 }
 
+.stage {
+  margin-right: auto;
+  margin-left: 0.75rem;
+  border: 1px solid var(--signal);
+  padding: 0.15rem 0.45rem;
+  color: var(--signal);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
 .wordmark,
 .site-header nav a,
 .text-link {

@@ -24,6 +24,8 @@ export const Route = createRootRoute({
   component: Shell,
 });
 
+const stage = /^(nightly|pr-\d+)\./.exec(new URL(origin).host)?.[1];
+
 function Shell() {
   useEffect(() => {
     const agent = createAgent();
@@ -44,6 +46,11 @@ function Shell() {
             triad<span className="text-signal">/</span>
           </a>
           <span className="text-muted font-mono text-xs tracking-widest uppercase">Accounts</span>
+          {stage && (
+            <span className="border-signal text-signal border px-1.5 py-0.5 font-mono text-xs uppercase">
+              {stage}
+            </span>
+          )}
           <a
             className="hover:text-signal ml-auto flex items-center gap-1 text-sm"
             href={`${origin}/docs`}

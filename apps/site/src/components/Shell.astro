@@ -16,6 +16,7 @@ const {
   mode = "brand",
 } = Astro.props;
 
+const stage = new URL(accountsOrigin).host.match(/^app\.(nightly|pr-\d+)\./)?.[1];
 const commit = import.meta.env.COMMIT_SHA;
 const commitHref =
   commit === "local"
@@ -37,6 +38,7 @@ const commitHref =
     <a class="skip-link" href="#content">Skip to content</a>
     <header class="site-header shell">
       <a class="wordmark" href="/" aria-label="Triad home">triad<span>/</span></a>
+      {stage && <span class="stage">{stage}</span>}
       <nav aria-label="Main navigation">
         <a class="nav-docs" href="/docs">DOCS</a>
         <a href={accountsOrigin}>SIGN IN</a>

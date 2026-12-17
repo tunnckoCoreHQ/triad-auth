@@ -4,8 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "turbo run build",
-    "check": "ultracite check --type-aware --type-check && turbo run check",
-    "fix": "ultracite fix --type-aware --type-check",
+    "check": "ultracite fix --type-aware --type-check && turbo run check",
     "test": "turbo run test"
   },
   "devDependencies": {
