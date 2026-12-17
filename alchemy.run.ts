@@ -38,7 +38,9 @@ const secrets = {
 };
 
 const database = await D1Database("database", {
-  name: `${name}-issuer-v2`,
+  name: `${name}-issuer`,
+  // Without a hint, D1 picks the region of the CI runner. A database cannot move later.
+  primaryLocationHint: "eeur",
   migrationsDir: "apps/site/migrations",
   adopt: false,
   delete: preview,
@@ -49,6 +51,8 @@ await Worker("issuer", {
   domains: [issuer],
   url: false,
   previewSubdomains: false,
+  // The closest region to the database. Each request runs several queries. Assets stay at the edge.
+  placement: { region: "aws:eu-south-1" },
   compatibilityDate: "2026-07-09",
   compatibilityFlags: [
     "nodejs_compat",

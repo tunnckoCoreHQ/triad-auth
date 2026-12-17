@@ -36,7 +36,7 @@ async function list(path, query = {}) {
 const zoneName = "wgw.lol";
 const issuer = `${stage}.nightly.triad-auth.${zoneName}`;
 const workers = new Set([`triad-auth-${stage}`, `triad-auth-${stage}-accounts`]);
-const database = `triad-auth-${stage}-issuer-v2`;
+const database = `triad-auth-${stage}-issuer`;
 const isPreviewHost = (host) => host === issuer || host.endsWith(`.${issuer}`);
 
 const zones = await list("zones", { name: zoneName, "account.id": account });
