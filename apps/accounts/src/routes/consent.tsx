@@ -8,7 +8,9 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { AccountName } from "../components/account-name";
 import { AddressSelect } from "../components/address-select";
+import { LongId } from "../components/long-id";
 import { Failure, Loading, Screen, useStep } from "../components/screen";
 import { Button } from "../components/ui/button";
 import { decide, loadConsent, type ConsentRequest } from "../consent";
@@ -107,9 +109,23 @@ function Review({
           </div>
           <div className="grid min-w-0">
             <span className="text-lg font-bold">{name}</span>
-            <code className="text-muted truncate font-mono text-xs">{consent.client.id}</code>
+            <span className="text-muted">
+              <LongId value={consent.client.id} label="client ID" />
+            </span>
           </div>
         </div>
+
+        {consent.session && (
+          <div className="border-rule grid gap-3 border-t pt-4">
+            <h2 className="font-mono text-[0.7rem] tracking-widest uppercase">As your account</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <AccountName session={consent.session} />
+              <Button asChild variant="outline">
+                <a href={`/sign-in?${request.oauthQuery}`}>Use another</a>
+              </Button>
+            </div>
+          </div>
+        )}
 
         {request.scopes.includes("openid") && (
           <div className="border-rule grid gap-3 border-t pt-4">

@@ -15,6 +15,7 @@ import {
 } from "./disclosures";
 import type { TriadEnv } from "./env";
 import {
+  createAccountLabels,
   createAgentIdAuthentication,
   createKeySourceAuthentication,
   createIdentityConfiguration,
@@ -25,6 +26,7 @@ import {
   hasOtherDeviceSession,
   isAuthenticationProvider,
   pairwiseSubject,
+  walletAuthorizationQuery,
 } from "./identity";
 import { createOAuthProxy } from "./oauth-proxy";
 import { createD1RateLimitStorage, RATE_LIMIT_WINDOW_SECONDS } from "./rate-limit";
@@ -100,6 +102,7 @@ export function createTriadConfiguration(env: TriadEnv) {
     createPasskeyAuthentication(env),
     walletBrokerPlugin,
     multiSession(),
+    createAccountLabels(env),
     ...createOAuthProxy(env),
     oauthProvider({
       ...tokenOptions,
@@ -134,6 +137,7 @@ export function createTriadConfiguration(env: TriadEnv) {
       },
       extensions: [...tokenExtensions, ...admissionExtensions],
     }),
+    walletAuthorizationQuery,
     jwt(tokenComposition.jwtOptions),
   ]);
 

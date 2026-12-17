@@ -8,6 +8,8 @@ import {
 } from "@ui-sdk/react/select";
 import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 
+import { shortId } from "../utils";
+
 export function AddressSelect({
   label,
   confirm,
@@ -38,7 +40,7 @@ export function AddressSelect({
           aria-label={label}
           className="border-rule bg-ink hover:border-paper flex min-h-11 w-full min-w-0 items-center justify-between gap-2 border px-3 text-left font-mono text-sm"
         >
-          <SelectValue className="truncate" />
+          <SelectValue className="truncate">{shortId(value)}</SelectValue>
           {pending ? (
             <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />
           ) : (
@@ -52,7 +54,7 @@ export function AddressSelect({
               value={option}
               className="data-highlighted:bg-ink flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 font-mono text-sm"
             >
-              <span className="truncate">{option}</span>
+              <span title={option}>{shortId(option)}</span>
               <SelectItemIndicator>
                 <Check className="text-signal size-4" aria-hidden="true" />
               </SelectItemIndicator>

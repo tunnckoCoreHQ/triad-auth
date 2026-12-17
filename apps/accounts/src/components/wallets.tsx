@@ -5,9 +5,10 @@ import { WALLET_FAMILIES, WALLET_LABELS, WALLET_NAMES } from "wallets/profiles";
 
 import { remove, type Account, type SharedWallet, type Wallet } from "../auth";
 import { attachWallet, shareWallet } from "../credentials";
-import { disjunction } from "../utils";
+import { disjunction, shortId } from "../utils";
 import { AddressSelect } from "./address-select";
 import { ConfirmDialog } from "./confirm-dialog";
+import { LongId } from "./long-id";
 import { Badge, Panel, Problem, Row, useAction } from "./panel";
 import { Button } from "./ui/button";
 
@@ -99,7 +100,7 @@ function WalletRow({
     <Row>
       <div className="grid min-w-0 gap-1">
         <Badge>{WALLET_LABELS[wallet.family]}</Badge>
-        <code className="font-mono text-sm">{wallet.address}</code>
+        <LongId value={wallet.address} label="wallet address" />
       </div>
       {wallet.removable && (
         <ConfirmDialog
@@ -109,7 +110,7 @@ function WalletRow({
           trigger="Remove"
           label={`Remove wallet ${wallet.address}`}
           title="Remove this wallet?"
-          description={`${wallet.address} can no longer sign in to this account.`}
+          description={`${shortId(wallet.address)} can no longer sign in to this account.`}
           confirm={`Removes the wallet ${wallet.address} from this Triad account`}
           action="Remove wallet"
           pending="Removing wallet"
