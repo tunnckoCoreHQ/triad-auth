@@ -173,8 +173,8 @@ function Review({
                 <span className="grid min-w-0">
                   <span className="font-semibold">{passkey.name}</span>
                   <span className="text-muted text-sm">
-                    {passkey.backedUp ? "Synced" : "This device only"} · Added{" "}
-                    {added(passkey.createdAt)}
+                    Added {added(passkey.createdAt)}
+                    {!passkey.backedUp && " · Not backed up"}
                   </span>
                 </span>
               </label>

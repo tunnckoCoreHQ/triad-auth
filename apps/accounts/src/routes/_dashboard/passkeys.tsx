@@ -1,5 +1,6 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button as Control } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { KeyRound, LoaderCircle, WalletMinimal } from "lucide-react";
@@ -10,7 +11,7 @@ import { ConfirmDialog } from "../../components/confirm-dialog";
 import { EnableWallet } from "../../components/enable-wallet";
 import { PageTitle } from "../../components/page-title";
 import { Badge, Problem, useAction } from "../../components/panel";
-import { Row, Rows, SectionTitle } from "../../components/rows";
+import { Row, ROW_LINK, Rows, SectionTitle } from "../../components/rows";
 import { Button } from "../../components/ui/button";
 import { attachPasskey } from "../../credentials";
 import { useDashboard } from "../../dashboard";
@@ -119,9 +120,20 @@ function PasskeyRow({
   return (
     <Row
       icon={<KeyRound />}
-      title={name}
+      title={
+        passkey.walletCapable ? (
+          <Control
+            render={<Link to="/wallets/$passkey" params={{ passkey: passkey.id }} />}
+            className={ROW_LINK}
+          >
+            {name}
+          </Control>
+        ) : (
+          name
+        )
+      }
       badge={passkey.role === "identity" && <Badge>This account</Badge>}
-      detail={`${passkey.backedUp ? "Synced" : "This device only"} · Added ${formatDay(passkey.createdAt)}`}
+      detail={`Added ${formatDay(passkey.createdAt)}${passkey.backedUp ? "" : " · Not backed up"}`}
     >
       {passkey.walletCapable && (
         <Button

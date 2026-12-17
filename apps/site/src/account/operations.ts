@@ -177,6 +177,14 @@ export const operations = [
     }),
   },
   {
+    name: "disableWalletCapability",
+    summary: "Turn off the wallet of a passkey, so no app can ask for it",
+    method: "DELETE",
+    path: "/passkeys/{id}/wallet",
+    scope: "passkeys:write",
+    status: 204,
+  },
+  {
     name: "listWallets",
     summary: "List the attached wallets and the one each app sees",
     method: "GET",

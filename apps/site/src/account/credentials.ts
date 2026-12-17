@@ -11,6 +11,7 @@ import {
   completeWalletCapabilityRequest,
   createPasskeyWalletOptions,
   createWalletCapabilityRequest,
+  disableWalletCapability as disablePasskeyWallet,
   listAccountPasskeys,
 } from "../better-auth/wallet";
 import { type Principal, scopes } from "./authorize";
@@ -97,6 +98,12 @@ export async function enableWalletCapability(
   body: Record<string, unknown>,
 ) {
   await completeWalletCapabilityRequest(env, principal.userId, id, body);
+
+  return new Response(null, { status: 204 });
+}
+
+export async function disableWalletCapability({ env, principal }: AccountContext, id: string) {
+  await disablePasskeyWallet(env, principal.userId, id);
 
   return new Response(null, { status: 204 });
 }

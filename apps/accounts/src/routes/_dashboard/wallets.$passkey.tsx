@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button as Control } from "@ui-sdk/react/button";
 import {
   NumberInput,
@@ -12,7 +12,8 @@ import { useEffect, useState } from "react";
 import { prfWalletAddress } from "wallets/prf";
 import { walletDerivationPath, walletProfile, type WalletProfileId } from "wallets/profiles";
 
-import { passkeyName, type Passkey } from "../../account";
+import { disablePasskeyWallet, passkeyName, type Passkey } from "../../account";
+import { ConfirmDialog } from "../../components/confirm-dialog";
 import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";
 import { Problem, useAction } from "../../components/panel";
@@ -70,8 +71,7 @@ function Wallet({ passkey }: { passkey: Passkey }) {
           <div className="grid gap-2">
             <h2 className="text-lg font-bold">Use your passkey to see the addresses</h2>
             <p className="text-muted max-w-[60ch]">
-              This browser makes them from the passkey each time. Triad never gets the keys and
-              stores no address.
+              This browser makes them from the passkey each time. Triad never gets the keys.
             </p>
           </div>
           <Problem error={error} />
@@ -96,7 +96,40 @@ function Wallet({ passkey }: { passkey: Passkey }) {
         An app can also have wallets of its own. They come from the same passkey, and only that app
         gets them, so they are not listed here.
       </p>
+      <DisableWallet passkey={passkey} />
     </>
+  );
+}
+
+function DisableWallet({ passkey }: { passkey: Passkey }) {
+  const { refresh } = useDashboard();
+  const navigate = useNavigate();
+  const name = passkeyName(passkey);
+
+  return (
+    <section className="border-rule grid gap-4 border-t pt-8 sm:flex sm:items-center sm:justify-between">
+      <div className="grid gap-1">
+        <h2 className="font-bold">Disable wallet</h2>
+        <p className="text-muted max-w-[60ch] text-sm">
+          Apps can no longer ask this passkey for a wallet. It still signs in to your account.
+        </p>
+      </div>
+      <ConfirmDialog
+        id={`disable-wallet-${passkey.id}`}
+        trigger="Disable wallet"
+        label={`Disable wallet on ${name}`}
+        title={`Disable the wallet of ${name}?`}
+        description="Apps that use one of these wallets cannot ask it to sign until you enable it again. Nothing is lost: the same addresses come back."
+        confirm={`Stops apps from using the wallet of the passkey ${name}`}
+        action="Disable wallet"
+        pending="Disabling wallet"
+        onConfirm={async () => {
+          await disablePasskeyWallet(passkey.id);
+          await navigate({ to: "/wallets" });
+          await refresh();
+        }}
+      />
+    </section>
   );
 }
 

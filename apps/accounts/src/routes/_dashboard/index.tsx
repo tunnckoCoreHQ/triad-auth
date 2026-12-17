@@ -1,14 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button as Control } from "@ui-sdk/react/button";
 import { ArrowRight, KeyRound, Laptop, Layers, WalletMinimal } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { WALLET_NAMES } from "wallets/profiles";
 
 import { deleteAccount, passkeyName } from "../../account";
-import { byApproval } from "../../components/app-summary";
+import { byApproval } from "../../apps";
 import { Avatar } from "../../components/avatar";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { Identifier } from "../../components/identifier";
+import { ROW_LINK } from "../../components/rows";
 import { useDashboard } from "../../dashboard";
 import { forgetAccount, sessionName, sourceName } from "../../device-sessions";
 import { formatDay, shortId } from "../../utils";
@@ -16,6 +17,7 @@ import { formatDay, shortId } from "../../utils";
 export const Route = createFileRoute("/_dashboard/")({ component: Overview });
 
 const SHOWN = 3;
+const walletLink = (passkey: string) => <Link to="/wallets/$passkey" params={{ passkey }} />;
 
 function Overview() {
   const { account } = useDashboard();
@@ -34,6 +36,7 @@ function Overview() {
             key: app.id,
             name: app.name,
             detail: formatDay(app.approvedAt),
+            link: <Link to="/apps" search={{ app: app.id }} />,
           }))}
         />
         <Section
@@ -55,7 +58,8 @@ function Overview() {
           lines={passkeys.map((passkey) => ({
             key: passkey.id,
             name: passkeyName(passkey),
-            detail: passkey.backedUp ? "Synced" : "This device only",
+            detail: passkey.walletCapable ? "With wallet" : formatDay(passkey.createdAt),
+            link: passkey.walletCapable ? walletLink(passkey.id) : <Link to="/passkeys" />,
           }))}
         />
         <Section
@@ -70,11 +74,13 @@ function Overview() {
                 key: passkey.id,
                 name: passkeyName(passkey),
                 detail: "Passkey wallet",
+                link: walletLink(passkey.id),
               })),
             ...account.wallets.wallets.map((wallet) => ({
               key: wallet.id,
               name: shortId(wallet.address),
               detail: WALLET_NAMES[wallet.family],
+              link: <Link to="/wallets" />,
             })),
           ]}
         />
@@ -122,7 +128,7 @@ function Section({
   icon: ReactNode;
   title: string;
   empty: string;
-  lines: Array<{ key: string; name: string; detail: string }>;
+  lines: Array<{ key: string; name: string; detail: string; link?: ReactElement }>;
 }) {
   return (
     <section className="border-rule bg-surface flex min-w-0 flex-col border">
@@ -137,17 +143,30 @@ function Section({
         <span className="text-muted font-mono text-sm">{lines.length}</span>
         <ArrowRight className="text-muted ml-auto size-4" aria-hidden="true" />
       </Control>
-      <ul className="grid gap-3 p-4 sm:px-6 sm:py-5">
-        {lines.slice(0, SHOWN).map(({ key, name, detail }) => (
-          <li key={key} className="flex min-w-0 items-baseline justify-between gap-4">
-            <span className="truncate font-semibold">{name}</span>
+      <ul className="py-2">
+        {lines.slice(0, SHOWN).map(({ key, name, detail, link }) => (
+          <li
+            key={key}
+            className="has-[a]:hover:bg-ink relative flex min-h-11 min-w-0 items-center justify-between gap-4 px-4 sm:px-6"
+          >
+            {link ? (
+              <Control render={link} className={`${ROW_LINK} min-w-0 truncate font-semibold`}>
+                {name}
+              </Control>
+            ) : (
+              <span className="truncate font-semibold">{name}</span>
+            )}
             <span className="text-muted shrink-0 text-sm">{detail}</span>
           </li>
         ))}
         {lines.length > SHOWN && (
-          <li className="text-muted text-sm">and {lines.length - SHOWN} more</li>
+          <li className="text-muted flex min-h-11 items-center px-4 text-sm sm:px-6">
+            and {lines.length - SHOWN} more
+          </li>
         )}
-        {!lines.length && <li className="text-muted">{empty}</li>}
+        {!lines.length && (
+          <li className="text-muted flex min-h-11 items-center px-4 sm:px-6">{empty}</li>
+        )}
       </ul>
     </section>
   );

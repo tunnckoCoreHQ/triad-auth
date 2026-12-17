@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button as Control } from "@ui-sdk/react/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { ArrowRight, ChevronDown, KeyRound, LoaderCircle, WalletMinimal } from "lucide-react";
 import { hasInjectedWallet } from "wallets/injected";
@@ -10,8 +11,8 @@ import { EnableWallet } from "../../components/enable-wallet";
 import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";
 import { Problem, useAction } from "../../components/panel";
-import { Row, Rows, SectionTitle } from "../../components/rows";
-import { Button, buttonVariants } from "../../components/ui/button";
+import { Row, ROW_LINK, Rows, SectionTitle } from "../../components/rows";
+import { buttonVariants } from "../../components/ui/button";
 import { attachWallet } from "../../credentials";
 import { useDashboard } from "../../dashboard";
 import { shortId } from "../../utils";
@@ -45,17 +46,22 @@ function PasskeyWallets() {
             <Row
               key={passkey.id}
               icon={<KeyRound />}
-              title={passkeyName(passkey)}
-              detail={passkey.walletCapable ? "EVM, Solana and Bitcoin" : "No wallet yet"}
+              title={
+                passkey.walletCapable ? (
+                  <Control
+                    render={<Link to="/wallets/$passkey" params={{ passkey: passkey.id }} />}
+                    className={ROW_LINK}
+                  >
+                    {passkeyName(passkey)}
+                  </Control>
+                ) : (
+                  passkeyName(passkey)
+                )
+              }
+              detail={passkey.walletCapable ? "EVM, Solana and Bitcoin" : "No wallet"}
             >
               {passkey.walletCapable ? (
-                <Button
-                  variant="outline"
-                  aria-label={`Open the wallet of ${passkeyName(passkey)}`}
-                  render={<Link to="/wallets/$passkey" params={{ passkey: passkey.id }} />}
-                >
-                  Open <ArrowRight />
-                </Button>
+                <ArrowRight className="text-muted size-4 max-sm:hidden" aria-hidden="true" />
               ) : (
                 <EnableWallet passkey={passkey} action={action} />
               )}

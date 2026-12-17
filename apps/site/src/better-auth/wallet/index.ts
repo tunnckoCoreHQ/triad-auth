@@ -953,6 +953,27 @@ export async function completeWalletCapabilityRequest(
   return { wallet_capable: true };
 }
 
+// The address record stays, so the same passkey proves the same wallet when it is enabled again.
+export async function disableWalletCapability(
+  env: TriadEnv,
+  accountId: string,
+  credentialId: string,
+) {
+  const updated = await triadDatabase(env.DB)
+    .update(passkeyTable)
+    .set({ walletCapable: false })
+    .where(
+      and(
+        eq(passkeyTable.id, credentialId),
+        eq(passkeyTable.userId, accountId),
+        eq(passkeyTable.walletCapable, true),
+      ),
+    );
+  if (updated.meta.changes !== 1) {
+    invalid("Selected Passkey has no Wallet Capability");
+  }
+}
+
 export async function handleWalletBrokerRequest(
   request: Request,
   env: TriadEnv,

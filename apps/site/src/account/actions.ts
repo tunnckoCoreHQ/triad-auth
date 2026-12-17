@@ -22,6 +22,7 @@ import {
   createPasskeyOptions,
   createWalletCapabilityOptions,
   createWalletNonce,
+  disableWalletCapability,
   enableWalletCapability,
   listPasskeys,
   listWallets,
@@ -169,6 +170,9 @@ export async function execute(
     }
     case "enableWalletCapability": {
       return enableWalletCapability(context, parameters.id, operation.input.parse(body));
+    }
+    case "disableWalletCapability": {
+      return disableWalletCapability(context, parameters.id);
     }
     case "listWallets": {
       return listWallets(context);
