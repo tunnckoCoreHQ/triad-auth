@@ -7,7 +7,6 @@
   --signal: oklch(0.72 0.19 38);
   --signal-ink: oklch(0.11 0.02 38);
   --secondary: oklch(0.66 0.16 250);
-  --danger: oklch(0.66 0.2 25);
   --rule: oklch(0.28 0.008 110);
   --rule-soft: oklch(0.2 0.006 110);
   --display: "Archivo Variable", "Arial Black", sans-serif;
@@ -176,9 +175,7 @@ button {
   padding-block: clamp(4.5rem, 10vw, 9rem) 3rem;
 }
 
-.hero-signal,
-.transaction-head > p:first-child,
-.account-heading > p:first-child {
+.hero-signal {
   margin: 0 0 1.5rem;
   color: var(--signal);
   font-size: 0.75rem;
@@ -198,9 +195,7 @@ h3 {
   text-wrap: balance;
 }
 
-.hero h1,
-.transaction h1,
-.account h1 {
+.hero h1 {
   max-width: 12ch;
   margin: 0;
   font-family: var(--display);
@@ -211,16 +206,8 @@ h3 {
 }
 
 .hero h1 span,
-.transaction h1 span,
-.account h1 span,
 .device-callout h2 span {
   color: var(--signal);
-}
-#callback-title {
-  max-width: none;
-}
-#callback-title span {
-  white-space: nowrap;
 }
 
 .hero-bottom {
@@ -284,14 +271,6 @@ h3 {
 .button.secondary:hover:not(:disabled) {
   border-color: var(--ink);
   background: var(--raised);
-}
-.button.danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-.button.danger:hover:not(:disabled) {
-  color: var(--ink);
-  background: var(--danger);
 }
 
 .identity-model,
@@ -413,21 +392,72 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-.provider-band {
-  border-block: 1px solid var(--signal);
+.sources {
+  position: relative;
+  z-index: 1;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
   color: var(--signal-ink);
   background: var(--signal);
 }
-.provider-list {
-  display: flex;
-  flex-wrap: wrap;
-  min-height: 5rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
+.sources h2 {
+  max-width: 20ch;
+  margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  color: inherit;
+  font: 850 clamp(1.9rem, 4.2vw, 3.4rem)/0.95 var(--display);
+  letter-spacing: -0.04em;
+}
+.source-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  gap: 2.5rem clamp(1.5rem, 4vw, 4rem);
+}
+.source-groups > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  gap: 1.25rem;
+  border-top: 2px solid currentColor;
+  padding-top: 1rem;
+}
+.source-groups h3 {
+  margin: 0;
+  color: inherit;
+  font: 800 0.78rem/1.4 var(--mono);
+  letter-spacing: 0.02em;
+}
+.source-groups ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-family: var(--display);
-  font-size: clamp(1rem, 2vw, 1.45rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
   font-weight: 850;
+  line-height: 1.25;
+}
+.source-groups p {
+  margin: 0;
+  color: inherit;
+  font-size: 0.88rem;
+}
+.source-groups a {
+  display: block;
+  width: fit-content;
+  margin-top: 0.75rem;
+  font-weight: 800;
+}
+.source-groups li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+.source-groups li::before {
+  flex: none;
+  width: 1.1rem;
+  height: 2px;
+  background: currentColor;
+  content: "";
+  transform: translateY(-0.45em);
 }
 
 .section-heading.compact {
@@ -510,456 +540,6 @@ h3 {
   font-size: 0.78rem;
   font-weight: 800;
   text-underline-offset: 0.3rem;
-}
-
-.narrow {
-  max-width: 70rem;
-}
-.transaction {
-  min-height: calc(100svh - 11.25rem);
-  padding-block: clamp(4rem, 9vw, 8rem);
-}
-.transaction-head {
-  margin-bottom: 2.5rem;
-}
-.transaction-head .lede,
-.account-heading .lede {
-  margin-top: 2rem;
-}
-.transaction-panel,
-.account-panel,
-.signed-out {
-  border: 1px solid var(--rule);
-  background: var(--surface);
-}
-.request-party {
-  display: grid;
-  grid-template-columns: 4.5rem 1fr 1fr;
-  gap: 1.25rem;
-  align-items: center;
-  padding: 1.25rem;
-  border-bottom: 1px solid var(--rule);
-}
-.app-glyph {
-  display: grid;
-  width: 4.5rem;
-  aspect-ratio: 1;
-  place-items: center;
-  color: var(--signal-ink);
-  background: var(--signal);
-  font-family: var(--display);
-  font-size: 2rem;
-  font-weight: 900;
-}
-.request-party > div:not(.app-glyph) {
-  display: grid;
-  gap: 0.2rem;
-  min-width: 0;
-}
-.request-party strong {
-  overflow-wrap: anywhere;
-}
-.request-party span,
-.disclosure-list span,
-.device-app span,
-.account-ids dt {
-  color: var(--muted);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-.disclosure-list > div {
-  display: grid;
-  grid-template-columns: 0.7fr 0.8fr 1.5fr;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--rule-soft);
-}
-.disclosure-list > div:last-child {
-  border-bottom: 0;
-}
-.disclosure-list small {
-  color: var(--muted);
-}
-.transaction-actions {
-  margin-top: 2rem;
-}
-.fine-print {
-  margin: 2rem 0 0;
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-.error-message {
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--danger);
-  color: var(--ink);
-  background: oklch(0.2 0.05 25);
-}
-
-.control-feedback {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-.control-feedback > :first-child {
-  flex: 1 1 16rem;
-  margin: 0;
-}
-.device-form {
-  display: grid;
-  gap: 1rem;
-}
-.device-form > label,
-.device-form legend {
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-.device-form > input {
-  width: 100%;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  color: var(--signal);
-  background: var(--surface);
-  font-family: var(--display);
-  font-size: clamp(1.8rem, 6vw, 4rem);
-  font-weight: 850;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.device-form > input::placeholder {
-  color: oklch(0.58 0.01 110);
-  opacity: 1;
-}
-.device-app {
-  display: flex;
-  justify-content: space-between;
-  gap: 2rem;
-  padding: 1rem;
-  border: 1px solid var(--signal);
-}
-.device-app > div {
-  display: grid;
-  min-width: 0;
-  gap: 0.2rem;
-}
-.device-app strong {
-  overflow-wrap: anywhere;
-}
-.device-form fieldset {
-  display: flex;
-  gap: 0.75rem;
-  margin: 1rem 0;
-  padding: 0;
-  border: 0;
-}
-.device-form legend {
-  margin-bottom: 0.6rem;
-}
-.device-form fieldset label {
-  flex: 1;
-  cursor: pointer;
-}
-.device-form fieldset input {
-  position: absolute;
-  opacity: 0;
-}
-.device-form fieldset span {
-  display: block;
-  padding: 0.85rem;
-  border: 1px solid var(--rule);
-  text-align: center;
-}
-.device-form fieldset input:checked + span {
-  border-color: var(--signal);
-  color: var(--signal-ink);
-  background: var(--signal);
-}
-.device-form fieldset input:focus-visible + span {
-  outline: 3px solid var(--secondary);
-  outline-offset: 4px;
-}
-
-.account {
-  min-height: calc(100svh - 11.25rem);
-  padding-block: clamp(4rem, 8vw, 7rem);
-}
-.account-heading {
-  margin-bottom: 3rem;
-}
-.signed-out {
-  padding: clamp(1.5rem, 4vw, 3rem);
-}
-.signed-out p {
-  max-width: 60ch;
-  color: var(--muted);
-}
-.passkey-registration {
-  display: grid;
-  flex-basis: 100%;
-  grid-template-columns: minmax(12rem, 24rem) auto;
-  gap: 0.75rem;
-  align-items: end;
-  margin-top: 0.75rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--rule);
-}
-.passkey-registration label {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-.passkey-registration input {
-  min-height: 3rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  color: var(--ink);
-  background: var(--bg);
-}
-.passkey-registration input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
-.account-panel {
-  margin-top: 1rem;
-}
-.account-actions {
-  margin-top: 1.5rem;
-}
-.account-danger {
-  margin-top: 4rem;
-  border-color: var(--danger);
-}
-.account-danger .panel-heading {
-  border-bottom-color: var(--danger);
-}
-.account-danger-copy {
-  display: grid;
-  gap: 0.5rem;
-  padding: 1.25rem;
-}
-.account-danger-copy p {
-  max-width: 60ch;
-  margin: 0;
-}
-.account-danger-copy .fine-print {
-  color: var(--muted);
-}
-.account-panel > h2,
-.panel-heading {
-  margin: 0;
-  padding: 1.25rem;
-  border-bottom: 1px solid var(--rule);
-}
-.account-panel h2 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 1.25rem;
-}
-.account-panel-copy {
-  max-width: 74ch;
-  margin: 0;
-  padding: 1.25rem;
-  border-bottom: 1px solid var(--rule-soft);
-  color: var(--muted);
-}
-.panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.panel-heading span {
-  color: var(--signal);
-  font-size: 1.25rem;
-  font-weight: 800;
-}
-.account-ids {
-  margin: 0;
-}
-.account-ids > div {
-  display: grid;
-  grid-template-columns: 12rem 1fr;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--rule-soft);
-}
-.account-ids dd {
-  margin: 0;
-  word-break: break-all;
-}
-.authorized-app {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 1rem;
-  align-items: center;
-  padding: 1.25rem;
-  border-bottom: 1px solid var(--rule-soft);
-}
-.authorized-app h3 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 1rem;
-}
-.authorized-app code {
-  color: var(--muted);
-}
-.account-passkeys {
-  display: grid;
-}
-.account-passkey {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 1rem;
-  align-items: center;
-  padding: 1.25rem;
-  border-bottom: 1px solid var(--rule-soft);
-}
-.account-passkey h3 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 1rem;
-}
-.account-passkey small {
-  color: var(--muted);
-}
-.passkey-badges,
-.passkey-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-.passkey-badges {
-  margin-block: 0.35rem;
-}
-.account-session-actions {
-  padding: 1.25rem;
-}
-.account-passkey-registration {
-  margin: 0;
-  padding: 1.25rem;
-  border-top: 0;
-}
-.passkey-required {
-  color: var(--signal);
-  font-size: 0.7rem;
-  font-weight: 800;
-}
-.empty-state {
-  margin: 0;
-  padding: 2rem 1.25rem;
-  color: var(--muted);
-}
-
-.wallet-authorization {
-  max-width: 68rem;
-  min-height: calc(100svh - 11.25rem);
-  padding-block: clamp(4rem, 8vw, 7rem);
-}
-.wallet-heading {
-  max-width: 54rem;
-  margin-bottom: 3rem;
-}
-.wallet-heading > p:first-child {
-  color: var(--signal);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-}
-.wallet-heading h1 {
-  margin: 1rem 0 1.5rem;
-  font-family: var(--display);
-  font-size: clamp(3rem, 9vw, 7rem);
-  line-height: 0.82;
-  letter-spacing: -0.065em;
-}
-.wallet-heading h1 span {
-  color: var(--signal);
-}
-.wallet-heading .lede {
-  max-width: 58ch;
-}
-.wallet-request-ledger {
-  margin: 0;
-}
-.wallet-request-ledger > div {
-  display: grid;
-  grid-template-columns: 12rem 1fr;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--rule-soft);
-}
-.wallet-request-ledger dt,
-.wallet-passkey-form legend {
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-.wallet-request-ledger dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.wallet-message-row dd {
-  white-space: pre-wrap;
-}
-.wallet-passkey-form {
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.25rem;
-}
-.wallet-passkey-form fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.wallet-passkey-form legend {
-  margin-bottom: 0.75rem;
-}
-#wallet-passkeys {
-  display: grid;
-  border-top: 1px solid var(--rule);
-}
-#wallet-passkeys label {
-  display: grid;
-  grid-template-columns: 1.25rem 1fr;
-  gap: 0.75rem;
-  align-items: center;
-  min-height: 4rem;
-  padding: 0.75rem;
-  border-right: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  border-left: 1px solid var(--rule);
-  cursor: pointer;
-}
-#wallet-passkeys label:has(input:checked) {
-  border-color: var(--signal);
-  color: var(--signal);
-}
-#wallet-passkeys input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--signal);
-}
-#wallet-passkeys span {
-  display: grid;
-  gap: 0.2rem;
-}
-#wallet-passkeys small {
-  color: var(--muted);
-  font-size: 0.7rem;
-}
-.wallet-passkey-form .fine-print {
-  max-width: 72ch;
-  margin: 0;
-  color: var(--muted);
 }
 
 .legal-page {
@@ -1045,9 +625,6 @@ h3 {
     font-size: clamp(2.2rem, 11vw, 3.6rem);
     white-space: nowrap;
   }
-  #consent-title {
-    font-size: clamp(2.2rem, 11vw, 3.7rem);
-  }
   .site-footer {
     align-items: flex-start;
     flex-direction: column;
@@ -1080,11 +657,8 @@ h3 {
     grid-template-columns: 1fr;
     gap: 0.2rem;
   }
-  .provider-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem 2rem;
-    padding-block: 1.5rem;
+  .source-groups {
+    grid-template-columns: minmax(0, 1fr);
   }
   .flow-list li {
     grid-template-columns: 2.5rem 1fr;
@@ -1097,43 +671,6 @@ h3 {
   }
   .device-callout h2 span {
     white-space: normal;
-  }
-  .request-party {
-    grid-template-columns: 3.5rem 1fr;
-  }
-  .app-glyph {
-    width: 3.5rem;
-  }
-  .request-party > div:last-child {
-    grid-column: 2;
-  }
-  .disclosure-list > div {
-    grid-template-columns: 1fr;
-    gap: 0.2rem;
-  }
-  .device-form fieldset {
-    flex-direction: column;
-  }
-  .device-app {
-    flex-direction: column;
-  }
-  .account-ids > div,
-  .authorized-app,
-  .account-passkey,
-  .wallet-request-ledger > div {
-    grid-template-columns: 1fr;
-  }
-  .passkey-registration {
-    grid-template-columns: 1fr;
-  }
-  .passkey-registration label {
-    grid-column: 1;
-  }
-  .passkey-registration .button {
-    width: 100%;
-  }
-  .authorized-app .button {
-    width: fit-content;
   }
 }
 

@@ -1,45 +1,55 @@
 ---
 title: Overview
-description: Triad is an OAuth and OpenID Connect issuer that gives each account three explicit identifiers.
+description: One sign-in for people, scripts and agents. Your app gets a stable ID, and only what they agreed to share.
 ---
 
-A Client Application sends a person or an agent to Triad to sign in. Triad returns scoped tokens and only the claims the Account Holder approved.
+Your app sends someone to Triad. They sign in with something they already have: an account, a wallet or a key. Your app gets back a stable ID for them and only the details they approved.
 
-## Endpoints
+<CardGroup cols={2}>
+  <Card title="Add sign-in to your app" href="/sign-in" icon="rocket">
+    Register your app, send people to Triad and check the token you get back.
+  </Card>
+  <Card title="Sign in from a terminal or device" href="/device" icon="terminal">
+    Show a short code. The person approves it in their browser.
+  </Card>
+  <Card title="Sign in a script or an agent" href="/key-source" icon="key">
+    Use a key pair you generate yourself. No browser and no person needed.
+  </Card>
+  <Card title="Manage accounts from code" href="/account-api" icon="settings">
+    Sessions, connected apps, passkeys and wallets, over HTTP or MCP.
+  </Card>
+</CardGroup>
 
-The issuer is `{{issuer}}/api/auth`. Every path below starts at `{{issuer}}`. Read the [discovery document]({{issuer}}/api/auth/.well-known/openid-configuration) at runtime instead of hard-coding these paths.
+## How it works
 
-| Endpoint             | Path                                         |
-| -------------------- | -------------------------------------------- |
-| Discovery            | `/api/auth/.well-known/openid-configuration` |
-| Authorization        | `/api/auth/oauth2/authorize`                 |
-| Token                | `/api/auth/oauth2/token`                     |
-| Device authorization | `/api/auth/device/code`                      |
-| Client registration  | `/api/auth/oauth2/register`                  |
-| Signing keys         | `/api/auth/jwks`                             |
-| UserInfo             | `/api/auth/oauth2/userinfo`                  |
-| Account API          | `/api/account`                               |
+<Steps>
+  <Step title="Your app asks">
+    It redirects to Triad and names the [scopes](/scopes) it wants. With `openid` alone it gets an
+    ID and nothing else.
+  </Step>
+  <Step title="They sign in and decide">
+    Triad shows exactly what your app asked for. Nothing is shared before they approve it.
+  </Step>
+  <Step title="Your app gets a token">
+    It carries the ID and the approved claims. Your app never sees a password, a provider token or a
+    private key.
+  </Step>
+</Steps>
 
 ## Identifiers
 
-Every token names the Triad Account with three identifiers. Email and other profile data can change, so never use them as an account key.
+Every token carries three IDs for the same account. Most apps need only the first one.
 
-| Claim | Identifies |
+| Claim | Use it when |
 | --- | --- |
-| `pairwise_sub` | One Triad Account in one Client Application. Another client receives a different value. The ID token `sub` carries it. |
-| `account_sub` | One Triad Account in every client. The access token `sub` carries it. |
-| `provider_sub` | The Identity Source of the account, such as one GitHub user or one key. |
+| `pairwise_sub` | You want an ID for this account in your app. Another app gets a different one, so nobody can match your users with theirs. |
+| `account_sub` | Several of your apps share users and need the same ID for the same account. |
+| `provider_sub` | You need to recognize what they signed in with, such as one GitHub user or one key. |
 
-Each Triad Account has exactly one Identity Source. A person who signs in with GitHub and then with a passkey gets two Triad Accounts, and Triad does not link them.
+Never use an email address as the ID. People change it, and two accounts can have the same one.
 
-## Identity Sources
+An account starts from one way of signing in. Someone who uses GitHub today and a wallet tomorrow gets two accounts, and Triad does not link them. To use both with one account, they attach the wallet or a passkey to it in [Accounts]({{accounts}}).
 
-A Triad Account comes from Google, GitHub, Twitter, AgentID, an EVM wallet, a Solana wallet, a Bitcoin address, a passkey or a key. AgentID signs in AI agents by their AgentMail inbox. A [Key Identity Source](/key-source) lets an agent sign in with a key pair, without a browser.
+## For tools
 
-## Guides
-
-- [Sign in](/sign-in): register a client and run the authorization code flow with PKCE.
-- [Scopes and claims](/scopes): choose the claims and account operations a client requests.
-- [Device authorization](/device): sign in from a command-line tool or a device without a browser.
-- [Key Source](/key-source): sign in an agent with a key pair and approve requests without a browser.
-- [Account API and MCP](/account-api): list and end sessions, remove apps and delete the account.
+Read the [discovery document]({{issuer}}/api/auth/.well-known/openid-configuration) for the issuer's endpoints and the [OpenAPI document]({{issuer}}/api/account/openapi.json) for every request and response. Coding agents can start from [llms.txt]({{issuer}}/llms.txt).

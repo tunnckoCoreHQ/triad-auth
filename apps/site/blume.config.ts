@@ -34,18 +34,14 @@ export default defineConfig({
     pages: "src/pages",
   },
   integrations: [strictBuild],
-  variables: { issuer },
+  variables: { issuer, accounts },
   theme: {
     accent: "oklch(0.72 0.19 38)",
     background: { dark: "oklch(0.08 0 0)" },
     radius: "none",
     mode: "dark",
     toggle: false,
-    fonts: {
-      display: { name: "Archivo", weights: [500, 700, 800] },
-      body: { name: "Archivo", weights: [400, 500, 600] },
-      mono: "jetbrains-mono",
-    },
+    fonts: { display: "inter", body: "inter", mono: "jetbrains-mono" },
   },
   navigation: {
     sidebar: ["/", "/sign-in", "/scopes", "/device", "/key-source", "/account-api"],
