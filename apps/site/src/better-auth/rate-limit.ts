@@ -61,7 +61,8 @@ export function createD1RateLimitStorage(
             target: rateLimit.id,
             set: {
               count: sql`case when ${windowElapsed} then 1 else ${rateLimit.count} + 1 end`,
-              lastRequest: now,
+              // The start of the window. Moving it on each request would never let the window end.
+              lastRequest: sql`case when ${windowElapsed} then ${now} else ${rateLimit.lastRequest} end`,
             },
             setWhere: or(windowElapsed, lt(rateLimit.count, rule.max)),
           })

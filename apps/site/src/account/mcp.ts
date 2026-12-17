@@ -36,7 +36,7 @@ function instructions(accounts: string) {
   return [
     `These tools manage one Triad account. A person can do the same at ${accounts}.`,
     `To attach a wallet whose key you hold, call createWalletNonce and sign an EIP-4361 message with the domain ${new URL(accounts).host}, the URI ${accounts}, version 1, that nonce and the current time. A Solana or Bitcoin wallet signs the same format, with "Solana" or "Bitcoin" instead of "Ethereum" and the chain ID 5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp or 000000000019d6689c085ae165831e93. Pass the message and the signature to attachWallet.`,
-    `A person attaches the wallet in their browser at ${accounts}/#wallets and creates a passkey at ${accounts}/#passkeys. The passkey tools are for an agent with its own WebAuthn authenticator. It must use the origin ${accounts}.`,
+    `A person attaches the wallet in their browser at ${accounts}/wallets and creates a passkey at ${accounts}/passkeys. The passkey tools are for an agent with its own WebAuthn authenticator. It must use the origin ${accounts}.`,
   ].join("\n\n");
 }
 

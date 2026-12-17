@@ -3,7 +3,7 @@ export {
   createIdentityConfiguration,
   mapSocialProfile,
 } from "./configuration";
-export { createAccountLabels } from "./account-label";
+export { createDeviceSessions } from "./device-sessions";
 export { openEncryptedData, sealEncryptedData, validateEncryptionSecrets } from "./encryption";
 export { createKeySourceAuthentication } from "./key-source";
 export { createPasskeyAuthentication } from "./passkey";

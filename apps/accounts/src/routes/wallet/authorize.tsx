@@ -51,7 +51,7 @@ function WalletAuthorization() {
       eyebrow="Wallet request"
       title="Authorize"
       accent="wallet."
-      lede="An app asks one of your passkeys to derive a wallet and sign a message. The wallet keys never leave this browser."
+      lede="An app asks you to sign a message with the wallet of one of your passkeys."
     >
       {state.name === "loading" && <Loading>Checking the wallet request…</Loading>}
       {state.name === "signed-out" && (
@@ -107,7 +107,6 @@ function Review({
 }) {
   const { client, request, passkeys } = inspection;
   const [credential, setCredential] = useState(passkeys[0]?.id ?? "");
-  const [signing, setSigning] = useState(false);
   const step = useStep();
   const supported = browserSupportsWebAuthn();
   const busy = Boolean(step.pending);
@@ -124,21 +123,32 @@ function Review({
             {request.message}
           </pre>
         </div>
-        <dl className="grid gap-4 sm:gap-3">
-          <Entry term="Application">
-            {client.name} · <LongId value={client.id} label="client ID" />
-          </Entry>
-          <Entry term="Namespace">
-            {request.namespace} · {inspection.identitySource}
-          </Entry>
-          <Entry term="Namespace subject">
-            <LongId value={request.namespaceSubject} label="namespace subject" />
-          </Entry>
-          <Entry term="Wallet profile">{walletProfile(request.walletProfile).label}</Entry>
-          <Entry term="Account index">{request.accountIndex}</Entry>
-          {request.chainId !== undefined && <Entry term="Chain ID">{request.chainId}</Entry>}
-          <Entry term="Derivation path">{request.derivationPath}</Entry>
-        </dl>
+        <p>
+          <span className="font-semibold">{walletProfile(request.walletProfile).label} wallet</span>
+          <span className="text-muted">
+            {" "}
+            — number {request.accountIndex},{" "}
+            {request.namespace === "client"
+              ? `only for ${client.name}`
+              : "the one that all your apps share"}
+          </span>
+        </p>
+        <details className="text-sm">
+          <summary className="text-muted hover:text-paper cursor-pointer">Details</summary>
+          <dl className="mt-4 grid gap-4 sm:gap-3">
+            <Entry term="Client ID">
+              <LongId value={client.id} label="client ID" />
+            </Entry>
+            <Entry term="Namespace">
+              {request.namespace} · {inspection.identitySource}
+            </Entry>
+            <Entry term="Namespace subject">
+              <LongId value={request.namespaceSubject} label="namespace subject" />
+            </Entry>
+            {request.chainId !== undefined && <Entry term="Chain ID">{request.chainId}</Entry>}
+            <Entry term="Derivation path">{request.derivationPath}</Entry>
+          </dl>
+        </details>
       </section>
 
       <section className="border-rule bg-surface grid gap-4 border p-4 sm:p-6">
@@ -163,15 +173,18 @@ function Review({
                 <span className="grid min-w-0">
                   <span className="font-semibold">{passkey.name}</span>
                   <span className="text-muted text-sm">
-                    {passkey.backedUp ? "Synced" : "This device only"} · Added{" "}
-                    {added(passkey.createdAt)}
+                    Added {added(passkey.createdAt)}
+                    {!passkey.backedUp && " · Not backed up"}
                   </span>
                 </span>
               </label>
             ))}
           </RadioGroup>
         ) : (
-          <p className="text-muted">This account has no passkey that can hold a wallet.</p>
+          <p className="text-muted">
+            No passkey of this account has a wallet. Enable one under Passkeys in Triad Accounts,
+            then start again from the app.
+          </p>
         )}
         {!supported && (
           <p className="text-muted text-sm">
@@ -179,8 +192,8 @@ function Review({
           </p>
         )}
         <p className="text-muted text-sm">
-          The PRF result, the wallet seed and the private key stay in this browser. Triad receives
-          only the passkey assertion, the wallet address and the signature.
+          Your passkey makes the wallet key for this one signature, and nothing stores it. Triad
+          receives only the wallet address, the signature and the proof from your passkey.
         </p>
       </section>
 
@@ -189,21 +202,12 @@ function Review({
         <Button
           disabled={busy || !credential || !supported}
           data-agent-confirm={`Signs ${client.name}'s message with a wallet derived from your passkey`}
-          onClick={() => {
-            setSigning(false);
-            return step.run("approve", () =>
-              authorizeWallet(body, request, credential, () => setSigning(true)),
-            );
-          }}
+          onClick={() => step.run("approve", () => authorizeWallet(body, request, credential))}
         >
           {step.pending === "approve" && (
             <LoaderCircle className="animate-spin" aria-hidden="true" />
           )}
-          {step.pending === "approve"
-            ? signing
-              ? "Signing"
-              : "Checking passkey"
-            : "Authorize and sign"}
+          Authorize and sign
         </Button>
         <Button
           variant="outline"

@@ -66,6 +66,21 @@ describe("private D1 rate-limit storage", () => {
     ]);
   });
 
+  it("never limits a steady caller that stays below the rate", async () => {
+    const start = 1_786_147_200_000;
+    const clock = vi.spyOn(Date, "now");
+    const { database } = await createTestDatabase();
+    const storage = createD1RateLimitStorage(database, RATE_LIMIT_SECRET);
+
+    const allowed: boolean[] = [];
+    for (let request = 0; request < 40; request += 1) {
+      clock.mockReturnValue(start + request * 10_000);
+      allowed.push((await storage.consume("steady", { window: 60, max: 10 })).allowed);
+    }
+
+    expect(allowed).not.toContain(false);
+  });
+
   it("starts a new window and removes expired buckets", async () => {
     const now = 1_786_147_200_000;
     vi.spyOn(Date, "now").mockReturnValue(now);

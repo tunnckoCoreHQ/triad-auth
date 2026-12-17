@@ -1,4 +1,4 @@
-import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { startAuthentication } from "@simplewebauthn/browser";
 import { isAccountScope } from "identity/account-scopes";
 import { providerSupportsDisclosureScope } from "identity/disclosures";
 import { passkeyWebAuthnUserId } from "identity/passkey-username";
@@ -10,6 +10,7 @@ import { origin } from "./auth";
 import type { DeviceSession } from "./device-sessions";
 import { destination, isRecord, issuer } from "./issuer";
 import { inspectOAuthQuery, type OAuthRequest } from "./oauth-query";
+import { createPasskey } from "./passkey-keys";
 import { passkeyCancelled } from "./utils";
 
 export type SignInRequest = {
@@ -140,12 +141,8 @@ async function walletNonce(): Promise<string> {
   return nonce;
 }
 
-export async function signInWithWallet(
-  request: SignInRequest,
-  family: WalletFamily,
-  onSign: () => void,
-) {
-  const signed = await signWalletMessage(family, walletNonce, onSign);
+export async function signInWithWallet(request: SignInRequest, family: WalletFamily) {
+  const signed = await signWalletMessage(family, walletNonce);
   const result = await issuer("/api/auth/siwx/verify", "Triad rejected the wallet signature.", {
     ...signed,
     ...authorization(request),
@@ -173,7 +170,7 @@ export async function signInWithPasskey(request: SignInRequest) {
   finish(request, optionalDestination(result));
 }
 
-export async function registerPasskey(request: SignInRequest, username: string) {
+export async function registerPasskey(request: SignInRequest, username: string, keyType: string) {
   const options = await issuer(
     `/api/auth/passkey/generate-register-options?${new URLSearchParams({ context: username })}`,
     "Triad could not issue a passkey registration challenge.",
@@ -190,8 +187,8 @@ export async function registerPasskey(request: SignInRequest, username: string) 
   ) {
     throw new Error("Triad returned invalid passkey registration options.");
   }
-  const response = await startRegistration({
-    optionsJSON: {
+  const response = await createPasskey(
+    {
       ...options,
       challenge: options.challenge,
       rp: { ...options.rp, name: options.rp.name },
@@ -202,7 +199,8 @@ export async function registerPasskey(request: SignInRequest, username: string) 
       },
       pubKeyCredParams: options.pubKeyCredParams,
     },
-  }).catch(passkeyCancelled);
+    keyType,
+  );
 
   const result = await issuer(
     "/api/auth/passkey/verify-registration",

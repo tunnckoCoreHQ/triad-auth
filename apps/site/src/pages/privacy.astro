@@ -58,9 +58,10 @@ export const prerender = true;
         <div>
           <dt>SESSION METADATA</dt>
           <dd>
-            A Triad Session includes a session credential and an expiry 7 days after sign-in. Triad clears the
-            request IP address and user agent before every session record is created or updated, so those database
-            fields remain empty. Sessions keep issuer sign-in and approval requests authenticated.
+            A Triad Session includes a session credential and an expiry 7 days after sign-in. Triad keeps
+            only the browser and system name of the sign-in, such as "Chrome on Android", so you can tell your
+            sessions apart. The request IP address and the full user agent are never written to a session record.
+            Sessions keep issuer sign-in and approval requests authenticated.
           </dd>
         </div>
         <div>

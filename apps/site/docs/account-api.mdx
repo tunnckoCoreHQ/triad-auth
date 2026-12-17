@@ -11,13 +11,13 @@ Request the [account scope](/scopes#account-scopes) for each operation, with `re
 
 ## What you can do
 
-| With           | You can                                                           |
-| -------------- | ----------------------------------------------------------------- |
-| Sessions       | List the active Triad Sessions and end any of them                |
-| Connected apps | List the apps with access, their scopes, and remove one           |
-| Passkeys       | List, attach and remove passkeys, and enable a wallet on one      |
-| Wallets        | List, attach and remove wallets, and choose the one each app sees |
-| The account    | Delete it with everything that belongs to it                      |
+| With | You can |
+| --- | --- |
+| Sessions | List the active Triad Sessions and end any of them |
+| Connected apps | List the apps with access, their scopes, and remove one |
+| Passkeys | List, attach and remove passkeys, and enable or disable a wallet on one |
+| Wallets | List, attach and remove wallets, choose the one each app sees, and open the wallets of a passkey |
+| The account | Delete it with everything that belongs to it |
 
 Each one has its own [scope](/scopes#account-scopes). The [OpenAPI document]({{issuer}}/api/account/openapi.json) has every path, request and response.
 
@@ -36,19 +36,22 @@ curl {{issuer}}/api/account/sessions -H "authorization: Bearer $TOKEN"
       "id": "whLaTUPIPgSxWK1NYOgMnMxgX6cqKK9C",
       "createdAt": "2026-12-17T01:39:45.194Z",
       "expiresAt": "2026-12-24T01:39:45.194Z",
-      "userAgent": null,
-      "ipAddress": null,
+      "device": "Chrome on Android",
       "current": false
     }
   ]
 }
 ```
 
-`current` marks the Triad Session that issued the token. Triad stores no IP address or user agent, so those fields are always `null`. `listApps` returns `{ "apps": [{ "id", "name", "scopes" }] }`, where `id` is the client ID.
+`current` marks the Triad Session that issued the token. `device` is the browser and the system, and nothing more. It is `null` for a sign-in without a browser. Triad stores no IP address and no full user agent. `listApps` returns `{ "apps": [{ "id", "name", "pairwiseSub", "scopes", "approvedAt" }] }`. `id` is the client ID, `pairwiseSub` is the `pairwise_sub` that the app receives for this account, and `approvedAt` is the time of the last approval.
+
+`listPasskeys` returns the `algorithm` of each passkey, such as `ML-DSA-65` or `ES256`. A new passkey uses ML-DSA when its device supports it, and `ES256` when it does not.
+
+`disableWalletCapability` stops apps from asking a passkey for a wallet. Enabling it again gives the same addresses.
 
 `listPasskeys` and `listWallets` also return `attachable`. It is `false` for accounts with a wallet or Key Identity Source, which cannot attach either. `listWallets` returns `shared`, the wallet that each connected app sees.
 
-`revokeSession` ends the Triad Session and deletes the tokens it issued. `revokeApp` removes the Consent of the client and deletes its tokens, Device Requests and wallet records. `deleteAccount` deletes the Triad Account and every record that belongs to it.
+`revokeSession` ends the Triad Session and deletes the tokens it issued. `revokeOtherSessions` does the same for every session except the one that issued the token. `revokeApp` removes the Consent of the client and deletes its tokens, Device Requests and wallet records. `deleteAccount` deletes the Triad Account and every record that belongs to it.
 
 ## Errors
 
@@ -81,7 +84,7 @@ curl -X POST {{issuer}}/api/account/mcp \
 
 An agent that holds the key of a wallet attaches it by itself. It calls `createWalletNonce`, signs an [EIP-4361](https://eips.ethereum.org/EIPS/eip-4361) message and passes the message and the signature to `attachWallet`. The domain is the host of `{{accounts}}` and the URI is `{{accounts}}`.
 
-A passkey lives on a device. The agent sends the person to `{{accounts}}/#passkeys` to create one. An agent with its own WebAuthn authenticator can use `createPasskeyOptions` and `attachPasskey` with the origin `{{accounts}}`.
+A passkey lives on a device. The agent sends the person to `{{accounts}}/passkeys` to create one. An agent with its own WebAuthn authenticator can use `createPasskeyOptions` and `attachPasskey` with the origin `{{accounts}}`.
 
 ### Connect an MCP client
 

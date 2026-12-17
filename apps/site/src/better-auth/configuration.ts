@@ -15,8 +15,8 @@ import {
 } from "./disclosures";
 import type { TriadEnv } from "./env";
 import {
-  createAccountLabels,
   createAgentIdAuthentication,
+  createDeviceSessions,
   createKeySourceAuthentication,
   createIdentityConfiguration,
   createPasskeyAuthentication,
@@ -100,8 +100,9 @@ export function createTriadConfiguration(env: TriadEnv) {
     createAgentIdAuthentication(env),
     createPasskeyAuthentication(env),
     walletBrokerPlugin,
-    multiSession(),
-    createAccountLabels(env),
+    // The default of 5 leaves the next account out without a word. 50 cookies stay under 10 KB.
+    multiSession({ maximumSessions: 50 }),
+    createDeviceSessions(env),
     ...createOAuthProxy(env),
     oauthProvider({
       ...tokenOptions,

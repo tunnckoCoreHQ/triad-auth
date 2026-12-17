@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, or } from "drizzle-orm";
+import { and, type AnyColumn, eq, gt, inArray, ne, or, type SQL } from "drizzle-orm";
 
 import type { TriadDatabase } from "../better-auth/database";
 import {
@@ -13,6 +13,7 @@ import {
   walletDisclosure,
   walletRequest,
 } from "../better-auth/drizzle-schema";
+import { pairwiseSubject } from "../better-auth/identity/subjects";
 import { scopes } from "./authorize";
 import {
   type AccountContext,
@@ -21,33 +22,66 @@ import {
   createPasskeyOptions,
   createWalletCapabilityOptions,
   createWalletNonce,
+  disableWalletCapability,
   enableWalletCapability,
   listPasskeys,
   listWallets,
+  openPasskeyWallet,
   removePasskey,
   removeWallet,
   shareWallet,
 } from "./credentials";
 import type { Operation } from "./operations";
 
-async function listApps(db: TriadDatabase, userId: string) {
+// Ends the sessions that `which` matches, with the tokens they issued.
+async function endSessions(
+  db: TriadDatabase,
+  userId: string,
+  which: (sessionId: AnyColumn) => SQL | undefined,
+) {
+  await db.batch([
+    db
+      .delete(oauthAccessToken)
+      .where(and(eq(oauthAccessToken.userId, userId), which(oauthAccessToken.sessionId))),
+    db
+      .delete(oauthRefreshToken)
+      .where(and(eq(oauthRefreshToken.userId, userId), which(oauthRefreshToken.sessionId))),
+    db.delete(session).where(and(eq(session.userId, userId), which(session.id))),
+  ]);
+}
+
+async function listApps({ db, env }: AccountContext, userId: string) {
   const grants = await db
     .select({
       id: oauthClient.clientId,
       name: oauthClient.name,
       scopes: oauthConsent.scopes,
+      approvedAt: oauthConsent.updatedAt,
     })
     .from(oauthConsent)
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
-    .where(eq(oauthConsent.userId, userId));
-  const apps = new Map<string, { id: string; name: string; scopes: string[] }>();
-  for (const grant of grants) {
-    const { id, name } = grant;
+    .where(eq(oauthConsent.userId, userId))
+    .orderBy(oauthConsent.updatedAt);
+  const apps = new Map<string, { id: string; name: string; scopes: string[]; approvedAt: Date }>();
+  for (const { id, name, approvedAt, ...grant } of grants) {
     const existing = apps.get(id)?.scopes ?? [];
     const granted = scopes.parse(JSON.parse(grant.scopes));
-    apps.set(id, { id, name: name ?? id, scopes: [...new Set([...existing, ...granted])] });
+    apps.set(id, {
+      id,
+      name: name ?? id,
+      scopes: [...new Set([...existing, ...granted])],
+      approvedAt,
+    });
   }
-  return Response.json({ apps: [...apps.values()] });
+
+  return Response.json({
+    apps: await Promise.all(
+      [...apps.values()].map(async (app) => ({
+        ...app,
+        pairwiseSub: await pairwiseSubject(env.IDENTIFIER_SECRET, userId, app.id),
+      })),
+    ),
+  });
 }
 
 async function revokeApp(db: TriadDatabase, userId: string, id: string) {
@@ -95,28 +129,22 @@ export async function execute(
           id: session.id,
           createdAt: session.createdAt,
           expiresAt: session.expiresAt,
-          userAgent: session.userAgent,
-          ipAddress: session.ipAddress,
+          device: session.userAgent,
         })
         .from(session)
         .where(and(eq(session.userId, userId), gt(session.expiresAt, new Date())));
       return Response.json({ sessions: rows.map((row) => ({ ...row, current: row.id === sid })) });
     }
     case "revokeSession": {
-      const { id } = parameters;
-      await db.batch([
-        db
-          .delete(oauthAccessToken)
-          .where(and(eq(oauthAccessToken.userId, userId), eq(oauthAccessToken.sessionId, id))),
-        db
-          .delete(oauthRefreshToken)
-          .where(and(eq(oauthRefreshToken.userId, userId), eq(oauthRefreshToken.sessionId, id))),
-        db.delete(session).where(and(eq(session.userId, userId), eq(session.id, id))),
-      ]);
+      await endSessions(db, userId, (sessionId) => eq(sessionId, parameters.id));
+      return deleted();
+    }
+    case "revokeOtherSessions": {
+      await endSessions(db, userId, (sessionId) => (sid ? ne(sessionId, sid) : undefined));
       return deleted();
     }
     case "listApps": {
-      return listApps(db, userId);
+      return listApps(context, userId);
     }
     case "revokeApp": {
       await revokeApp(db, userId, parameters.id);
@@ -155,8 +183,14 @@ export async function execute(
     case "enableWalletCapability": {
       return enableWalletCapability(context, parameters.id, operation.input.parse(body));
     }
+    case "disableWalletCapability": {
+      return disableWalletCapability(context, parameters.id);
+    }
     case "listWallets": {
       return listWallets(context);
+    }
+    case "openPasskeyWallet": {
+      return openPasskeyWallet(context, parameters.id);
     }
     case "createWalletNonce": {
       return createWalletNonce(context);

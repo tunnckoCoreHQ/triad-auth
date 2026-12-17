@@ -47,6 +47,9 @@ catalogs:
     '@modelcontextprotocol/server':
       specifier: 2.5.0
       version: 2.5.0
+    '@simplewebauthn/server':
+      specifier: 14.0.3
+      version: 14.0.3
     astro:
       specifier: 7.4.4-beta.0
       version: 7.4.4-beta.0
@@ -104,6 +107,7 @@ catalogs:
       version: 7.0.2
 
 overrides:
+  '@better-auth/passkey>@simplewebauthn/server': 14.0.3
   side-channel: npm:@socketregistry/side-channel@^1
   safer-buffer: npm:@socketregistry/safer-buffer@^1
   safe-buffer: npm:@socketregistry/safe-buffer@^1
@@ -122,6 +126,7 @@ overrides:
 
 patchedDependencies:
   '@better-auth/oauth-provider@1.8.0-beta.11': 20cf16696b1ea967153ef96c9741bb5d02b72322a29da153e5da66238b3a4404
+  '@better-auth/passkey@1.8.0-beta.11': 1e7e25f6f6805546ae9d6264c3de3694894653cbc9c642309bced4609daf2a8b
 
 importers:
 
@@ -235,7 +240,7 @@ importers:
         version: 1.8.0-beta.11(patch_hash=20cf16696b1ea967153ef96c9741bb5d02b72322a29da153e5da66238b3a4404)(@better-auth/core@1.8.0-beta.11(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.8.0-beta.11(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.170.1(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(rolldown@1.5.0)(supports-color@10.2.2)(vite@8.4.4(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20260928.1)(@opentelemetry/api@1.9.1)(bun-types@1.4.2)(kysely@0.29.6))(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.5))
       '@better-auth/passkey':
         specifier: catalog:better-auth
-        version: 1.8.0-beta.11(@better-auth/core@1.8.0-beta.11(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.8.0-beta.11(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.170.1(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(rolldown@1.5.0)(supports-color@10.2.2)(vite@8.4.4(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20260928.1)(@opentelemetry/api@1.9.1)(bun-types@1.4.2)(kysely@0.29.6))(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.5))(nanostores@1.5.4)
+        version: 1.8.0-beta.11(patch_hash=1e7e25f6f6805546ae9d6264c3de3694894653cbc9c642309bced4609daf2a8b)(@better-auth/core@1.8.0-beta.11(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.8.0-beta.11(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.170.1(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(rolldown@1.5.0)(supports-color@10.2.2)(vite@8.4.4(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20260928.1)(@opentelemetry/api@1.9.1)(bun-types@1.4.2)(kysely@0.29.6))(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.5))(nanostores@1.5.4)
       '@fontsource-variable/archivo':
         specifier: 5.3.0
         version: 5.3.0
@@ -261,7 +266,7 @@ importers:
         specifier: catalog:crypto
         version: 2.4.1
       '@simplewebauthn/server':
-        specifier: 14.0.3
+        specifier: 'catalog:'
         version: 14.0.3
       '@tunnckocore/better-auth-key-source':
         specifier: nightly
@@ -2722,10 +2727,6 @@ packages:
   '@peculiar/utils@2.0.3':
     resolution: {integrity: sha512-+oL3HPFRIZ1St2K50lWCXiioIgSoxzz7R1J3uF6neO2yl1sgmpgY6XXJH4BdpoDkMWznQTeYF6oWNDZLCdQ4eQ==}
 
-  '@peculiar/x509@1.14.3':
-    resolution: {integrity: sha512-C2Xj8FZ0uHWeCXXqX5B4/gVFQmtSkiuOolzAgutjTfseNOHT3pUjljDZsTSxXFGgio54bCzVFqmEOUrIVk8RDA==}
-    engines: {node: '>=20.0.0'}
-
   '@peculiar/x509@2.1.0':
     resolution: {integrity: sha512-IYbg1R03CSQGWwl24kGyqrdVtixNSbRaDvBg1r5wyYjTP+VwPQkka1BzTgU5+vxiuwqg04OxdvdJ1xYYFIdUSA==}
     engines: {node: '>=20.0.0'}
@@ -3261,10 +3262,6 @@ packages:
 
   '@simplewebauthn/browser@14.0.0':
     resolution: {integrity: sha512-1odWVqeEBTl7lJ9zMKLEsmTlnyrDO5iRcTvfMKKk1WThUnp/i8JJdffdj2icP+tty159s4PgwE3BiMoEW9NFow==}
-
-  '@simplewebauthn/server@13.3.3':
-    resolution: {integrity: sha512-LelX/lcy5cjc15A86i/aNxHhB5eU7dd20QsbP0VLAf9e38+SLlsnqCCyecx3xqfGofhmX05h1J9fKRYWxw+luA==}
-    engines: {node: '>=20.0.0'}
 
   '@simplewebauthn/server@14.0.3':
     resolution: {integrity: sha512-D39/0fiDiYmGV+nraY9s63D1Ho2AX/waMLy22/9gUadTUuvbAnstfb4bpbHYbwZuV5ZLDYN1SmzDKuiHzKAA4Q==}
@@ -8822,13 +8819,13 @@ snapshots:
       jose: 6.2.12
       zod: 4.6.7
 
-  '@better-auth/passkey@1.8.0-beta.11(@better-auth/core@1.8.0-beta.11(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.8.0-beta.11(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.170.1(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(rolldown@1.5.0)(supports-color@10.2.2)(vite@8.4.4(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20260928.1)(@opentelemetry/api@1.9.1)(bun-types@1.4.2)(kysely@0.29.6))(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.5))(nanostores@1.5.4)':
+  '@better-auth/passkey@1.8.0-beta.11(patch_hash=1e7e25f6f6805546ae9d6264c3de3694894653cbc9c642309bced4609daf2a8b)(@better-auth/core@1.8.0-beta.11(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.8.0-beta.11(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.170.1(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(rolldown@1.5.0)(supports-color@10.2.2)(vite@8.4.4(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20260928.1)(@opentelemetry/api@1.9.1)(bun-types@1.4.2)(kysely@0.29.6))(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(vitest@5.1.2))(better-call@1.4.6(zod@4.6.5))(nanostores@1.5.4)':
     dependencies:
       '@better-auth/core': 1.8.0-beta.11(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4)
       '@better-auth/utils': 0.5.1
       '@better-fetch/fetch': 1.3.3
       '@simplewebauthn/browser': 13.3.0
-      '@simplewebauthn/server': 13.3.3
+      '@simplewebauthn/server': 14.0.3
       better-auth: 1.8.0-beta.11(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.170.1(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(rolldown@1.5.0)(supports-color@10.2.2)(vite@8.4.4(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20260928.1)(@opentelemetry/api@1.9.1)(bun-types@1.4.2)(kysely@0.29.6))(react-dom@19.3.1(react@19.3.0))(react@19.3.0)(vitest@5.1.2)
       better-call: 1.4.6(zod@4.6.5)
       nanostores: 1.5.4
@@ -10217,20 +10214,6 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@peculiar/x509@1.14.3':
-    dependencies:
-      '@peculiar/asn1-cms': 2.10.0
-      '@peculiar/asn1-csr': 2.10.0
-      '@peculiar/asn1-ecc': 2.10.0
-      '@peculiar/asn1-pkcs9': 2.10.0
-      '@peculiar/asn1-rsa': 2.10.0
-      '@peculiar/asn1-schema': 2.10.0
-      '@peculiar/asn1-x509': 2.10.0
-      pvtsutils: 1.3.6
-      reflect-metadata: 0.2.2
-      tslib: 2.8.1
-      tsyringe: 4.10.0
-
   '@peculiar/x509@2.1.0':
     dependencies:
       '@peculiar/asn1-cms': 2.10.0
@@ -10634,17 +10617,6 @@ snapshots:
   '@simplewebauthn/browser@13.3.0': {}
 
   '@simplewebauthn/browser@14.0.0': {}
-
-  '@simplewebauthn/server@13.3.3':
-    dependencies:
-      '@hexagon/base64': 1.1.28
-      '@levischuck/tiny-cbor': 0.2.11
-      '@peculiar/asn1-android': 2.10.0
-      '@peculiar/asn1-ecc': 2.10.0
-      '@peculiar/asn1-rsa': 2.10.0
-      '@peculiar/asn1-schema': 2.10.0
-      '@peculiar/asn1-x509': 2.10.0
-      '@peculiar/x509': 1.14.3
 
   '@simplewebauthn/server@14.0.3':
     dependencies:

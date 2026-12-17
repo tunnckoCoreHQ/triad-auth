@@ -427,7 +427,7 @@ describe("Triad provider identity configuration", () => {
   });
 
   it.each(["create", "update"] as const)(
-    "clears request metadata before session %s",
+    "keeps only the device name before session %s",
     async (operation) => {
       const configuration = createIdentityConfiguration(createEnv());
       const clearMetadata = configuration.databaseHooks.session[operation].before;
@@ -439,13 +439,14 @@ describe("Triad provider identity configuration", () => {
         createdAt: new Date("2026-01-01T00:00:00Z"),
         updatedAt: new Date("2026-01-01T00:00:00Z"),
         ipAddress: "203.0.113.42",
-        userAgent: "private user agent",
+        userAgent:
+          "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/154.0.0.0 Mobile Safari/537.36",
       };
 
       await expect(clearMetadata(session, null)).resolves.toMatchObject({
         data: {
           ipAddress: null,
-          userAgent: null,
+          userAgent: "Chrome on Android",
         },
       });
     },

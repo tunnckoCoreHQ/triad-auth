@@ -1,0 +1,39 @@
+diff --git a/dist/index-CqEydzGr.d.mts b/dist/index-CqEydzGr.d.mts
+index 3227b77db852e4ff9c4346c214fd14e3a5ab7d4a..b2746ae26af1eec1ccf55f456aec16476c5b89e9 100644
+--- a/dist/index-CqEydzGr.d.mts
++++ b/dist/index-CqEydzGr.d.mts
+@@ -109,6 +109,10 @@ interface PasskeyRegistrationOptions {
+     userId?: string;
+     name?: string;
+   } | void>) | undefined;
++  /**
++   * COSE algorithm identifiers that a new passkey may use, most preferred first.
++   */
++  supportedAlgorithmIDs?: number[] | undefined;
+   /**
+    * Optional WebAuthn extensions to include in registration options.
+    */
+diff --git a/dist/index.mjs b/dist/index.mjs
+index a754cfcf6757db8c8f004510ea16924a1a1df595..f734b49b3b0800b640393b974a77c169668dfc93 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -265,7 +265,8 @@ const generatePasskeyRegistrationOptions = (opts, { maxAgeInSeconds }) => {
+ 				...opts.authenticatorSelection || {},
+ 				...ctx.query?.authenticatorAttachment ? { authenticatorAttachment: ctx.query.authenticatorAttachment } : {}
+ 			},
+-			extensions: registrationExtensions
++			extensions: registrationExtensions,
++			supportedAlgorithmIDs: opts.registration?.supportedAlgorithmIDs
+ 		});
+ 		const verificationToken = generateRandomString(32);
+ 		const webAuthnCookie = ctx.context.createAuthCookie(opts.advanced.webAuthnChallengeCookie);
+@@ -441,7 +442,8 @@ const verifyPasskeyRegistration = (options) => {
+ 				expectedChallenge,
+ 				expectedOrigin,
+ 				expectedRPID: getRpID(options, verifyBaseURL),
+-				requireUserVerification: options.authenticatorSelection?.userVerification === "required"
++				requireUserVerification: options.authenticatorSelection?.userVerification === "required",
++				supportedAlgorithmIDs: options.registration?.supportedAlgorithmIDs
+ 			}).catch((e) => {
+ 				ctx.context.logger.error("Failed to verify registration", e);
+ 				return null;

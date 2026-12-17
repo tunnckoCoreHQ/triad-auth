@@ -29,7 +29,7 @@ A claim is absent when the Identity Source supplied no value. The claims mean:
 
 - `wallet` is the one address the Account Holder chooses on the consent screen for your client.
 - `chains` lists the EVM chain IDs of the account's wallet addresses. `chain_id` is the chain of the current wallet sign-in.
-- `cred` is the passkey credential ID, `pubkey` is its public key as a JWK, and `cosekey` is the same key in COSE form.
+- `cred` is the passkey credential ID, `pubkey` is its public key as a JWK, and `cosekey` is the same key in COSE form. The JWK has `kty: "AKP"` for an ML-DSA key ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)), `EC`, `OKP` or `RSA`.
 - `preferred_username` of a passkey account is its username.
 - `owner_name` and `owner_email` describe the person who owns an AgentID agent.
 
@@ -39,16 +39,16 @@ Claims arrive in the ID token and from the UserInfo endpoint, never in the acces
 
 Each account scope allows operations on the [account API](/account-api). Request only the operations the current task needs. A request with only account scopes needs no `openid` and returns no ID token.
 
-| Scope             | Operation                                                      |
-| ----------------- | -------------------------------------------------------------- |
-| `sessions:read`   | List the active Triad Sessions                                 |
-| `sessions:revoke` | End one Triad Session                                          |
-| `apps:read`       | List connected Client Applications and their scopes            |
-| `apps:revoke`     | Remove the access of one Client Application                    |
-| `passkeys:read`   | List passkeys                                                  |
-| `passkeys:write`  | Attach and remove passkeys, and enable Wallet Capability       |
-| `wallets:read`    | List attached wallets and the wallet each app sees             |
-| `wallets:write`   | Attach and remove wallets, and choose the wallet each app sees |
-| `account:delete`  | Delete the Triad Account                                       |
+| Scope             | Operation                                                           |
+| ----------------- | ------------------------------------------------------------------- |
+| `sessions:read`   | List the active Triad Sessions                                      |
+| `sessions:revoke` | End one Triad Session                                               |
+| `apps:read`       | List connected Client Applications and their scopes                 |
+| `apps:revoke`     | Remove the access of one Client Application                         |
+| `passkeys:read`   | List passkeys                                                       |
+| `passkeys:write`  | Attach and remove passkeys, and enable or disable Wallet Capability |
+| `wallets:read`    | List attached wallets and the wallet each app sees                  |
+| `wallets:write`   | Attach and remove wallets, and choose the wallet each app sees      |
+| `account:delete`  | Delete the Triad Account                                            |
 
 Deletion, and attaching a passkey or wallet, also need a sign-in from the last 5 minutes. A person signs in again. The holder of a [key pair](/key-source) signs again with it.
