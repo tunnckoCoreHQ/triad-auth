@@ -7,6 +7,7 @@ import { signWalletMessage } from "wallets/injected";
 import { WALLET_FAMILIES, type WalletFamily } from "wallets/profiles";
 
 import { origin } from "./auth";
+import type { DeviceSession } from "./device-sessions";
 import { destination, isRecord, issuer } from "./issuer";
 import { inspectOAuthQuery, type OAuthRequest } from "./oauth-query";
 import { passkeyCancelled } from "./utils";
@@ -18,8 +19,6 @@ export type SignInRequest = {
   only?: WalletFamily | "passkey";
   scopes: string[];
 };
-
-export type DeviceSession = { token: string; accountSub: string; provider: string };
 
 // A wallet request sends people here to sign in and resumes on the same page.
 function returnDestination(query: URLSearchParams): string | undefined {
@@ -95,42 +94,6 @@ function authorization(request: SignInRequest) {
 
 function optionalDestination(value: unknown): string | undefined {
   return isRecord(value) && typeof value.url === "string" && value.url ? value.url : undefined;
-}
-
-export async function loadSessions() {
-  const session = await issuer("/api/auth/get-session", "Could not load your session.");
-  const activeAccountSub =
-    isRecord(session) && isRecord(session.user) && typeof session.user.id === "string"
-      ? session.user.id
-      : undefined;
-
-  let sessions: DeviceSession[] | undefined;
-  try {
-    const list = await issuer(
-      "/api/auth/multi-session/list-device-sessions",
-      "Could not load signed-in accounts.",
-    );
-    sessions = Array.isArray(list) ? list.flatMap(deviceSession) : undefined;
-  } catch {
-    sessions = undefined;
-  }
-
-  return { activeAccountSub, sessions };
-}
-
-function deviceSession(item: unknown): DeviceSession[] {
-  if (
-    !isRecord(item) ||
-    !isRecord(item.session) ||
-    !isRecord(item.user) ||
-    typeof item.session.token !== "string" ||
-    typeof item.user.id !== "string" ||
-    typeof item.user.provider !== "string"
-  ) {
-    return [];
-  }
-
-  return [{ token: item.session.token, accountSub: item.user.id, provider: item.user.provider }];
 }
 
 export async function continueAs(request: SignInRequest, session: DeviceSession) {

@@ -3,29 +3,25 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { PASSKEY_USERNAME_PATTERN } from "identity/passkey-username";
-import {
-  IDENTITY_SOURCE_NAMES,
-  SOCIAL_PROVIDERS,
-  isAuthenticationProvider,
-} from "identity/sources";
+import { IDENTITY_SOURCE_NAMES, SOCIAL_PROVIDERS } from "identity/sources";
 import { KeyRound, LoaderCircle, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { hasInjectedWallet } from "wallets/injected";
 import { WALLET_FAMILIES, WALLET_NAMES } from "wallets/profiles";
 
+import { AccountName } from "../components/account-name";
 import { Badge, Panel, Row } from "../components/panel";
 import { Failure, Loading, Screen, useStep } from "../components/screen";
 import { Button } from "../components/ui/button";
+import { loadSessions, sourceName, type DeviceSession } from "../device-sessions";
 import {
   continueAs,
-  loadSessions,
   readSignInRequest,
   registerPasskey,
   signInWithPasskey,
   signInWithProvider,
   signInWithWallet,
   supports,
-  type DeviceSession,
   type SignInRequest,
 } from "../sign-in";
 import { disjunction } from "../utils";
@@ -33,10 +29,6 @@ import { disjunction } from "../utils";
 export const Route = createFileRoute("/sign-in")({ component: SignIn });
 
 type Sessions = Awaited<ReturnType<typeof loadSessions>>;
-
-function sourceName(provider: string) {
-  return isAuthenticationProvider(provider) ? IDENTITY_SOURCE_NAMES[provider] : provider;
-}
 
 function SignIn() {
   const [request] = useState(() => {
@@ -142,21 +134,21 @@ function SignedInAccounts({
       </p>
       <ul className="grid gap-4">
         {sessions.map((session) => {
-          const name = sourceName(session.provider);
+          const source = sourceName(session.provider);
+          const name = `${source} account ${session.label ?? session.accountSub}`;
           const key = `continue-${session.token}`;
 
           return (
             <Row key={session.token}>
               <div className="grid min-w-0 gap-1">
                 {session.accountSub === activeAccountSub && <Badge>Active</Badge>}
-                <h3 className="font-semibold">{name}</h3>
-                <code className="text-muted font-mono text-xs">{session.accountSub}</code>
+                <AccountName session={session} />
               </div>
               {supports(request, session.provider) ? (
                 <Button
                   disabled={Boolean(step.pending)}
-                  aria-label={`Continue as ${name} account ${session.accountSub}`}
-                  data-agent-confirm={`Continues to the application as this ${name} account`}
+                  aria-label={`Continue as ${name}`}
+                  data-agent-confirm={`Continues to the application as the ${name}`}
                   onClick={() => step.run(key, () => continueAs(request, session))}
                 >
                   {step.pending === key && (

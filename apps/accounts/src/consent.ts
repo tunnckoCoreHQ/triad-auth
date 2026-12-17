@@ -1,3 +1,4 @@
+import { activeSession, type DeviceSession } from "./device-sessions";
 import { destination, isRecord, issuer } from "./issuer";
 import type { OAuthRequest } from "./oauth-query";
 
@@ -5,6 +6,7 @@ const WALLET_NAMESPACES = new Set(["eip155", "solana", "bip122"]);
 
 export type ConsentRequest = {
   client: { id: string; name: string };
+  session?: DeviceSession;
   wallets: string[];
   sharedWallet?: string;
 };
@@ -46,11 +48,12 @@ export async function loadConsent(request: OAuthRequest): Promise<ConsentRequest
     typeof client.client_name === "string" && client.client_name.trim()
       ? client.client_name.trim()
       : request.clientId;
-  const choice = request.scopes.includes("wallet")
-    ? await walletChoice(request.clientId)
-    : { wallets: [] };
+  const [choice, session] = await Promise.all([
+    request.scopes.includes("wallet") ? walletChoice(request.clientId) : { wallets: [] },
+    activeSession().catch(() => undefined),
+  ]);
 
-  return { client: { id: request.clientId, name }, ...choice };
+  return { client: { id: request.clientId, name }, session, ...choice };
 }
 
 export async function decide(request: OAuthRequest, accept: boolean, wallet?: string) {

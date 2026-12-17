@@ -5,6 +5,7 @@ import { LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { walletProfile } from "wallets/profiles";
 
+import { LongId } from "../../components/long-id";
 import { Failure, Loading, Screen, useStep } from "../../components/screen";
 import { Button } from "../../components/ui/button";
 import { IssuerError } from "../../issuer";
@@ -125,12 +126,14 @@ function Review({
         </div>
         <dl className="grid gap-4 sm:gap-3">
           <Entry term="Application">
-            {client.name} · {client.id}
+            {client.name} · <LongId value={client.id} label="client ID" />
           </Entry>
           <Entry term="Namespace">
             {request.namespace} · {inspection.identitySource}
           </Entry>
-          <Entry term="Namespace subject">{request.namespaceSubject}</Entry>
+          <Entry term="Namespace subject">
+            <LongId value={request.namespaceSubject} label="namespace subject" />
+          </Entry>
           <Entry term="Wallet profile">{walletProfile(request.walletProfile).label}</Entry>
           <Entry term="Account index">{request.accountIndex}</Entry>
           {request.chainId !== undefined && <Entry term="Chain ID">{request.chainId}</Entry>}

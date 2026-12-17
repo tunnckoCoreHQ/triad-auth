@@ -191,6 +191,7 @@ export function createIdentityConfiguration(env: TriadEnv) {
       disableDefaultScope: true,
       disableIdTokenSignIn: true,
       includeGrantedScopes: false,
+      prompt: "select_account",
       scope: ["openid", "email", "profile"],
       mapProfileToUser: (profile) => mapSocialProfile(env, "google", profile),
     };
@@ -201,6 +202,7 @@ export function createIdentityConfiguration(env: TriadEnv) {
       clientSecret: githubClientSecret,
       disableDefaultScope: true,
       disableIdTokenSignIn: true,
+      prompt: "select_account",
       scope: ["user:email"],
       mapProfileToUser: (profile) => mapSocialProfile(env, "github", profile),
     };

@@ -80,6 +80,7 @@ describe("Triad Better Auth integration configuration", () => {
       "passkey",
       "wallet-broker",
       "multi-session",
+      "triad-account-labels",
       "oauth-provider",
       "jwt",
     ]);

@@ -15,6 +15,7 @@ import {
 } from "./disclosures";
 import type { TriadEnv } from "./env";
 import {
+  createAccountLabels,
   createAgentIdAuthentication,
   createKeySourceAuthentication,
   createIdentityConfiguration,
@@ -100,6 +101,7 @@ export function createTriadConfiguration(env: TriadEnv) {
     createPasskeyAuthentication(env),
     walletBrokerPlugin,
     multiSession(),
+    createAccountLabels(env),
     ...createOAuthProxy(env),
     oauthProvider({
       ...tokenOptions,
