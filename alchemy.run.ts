@@ -49,6 +49,8 @@ await Worker("issuer", {
   domains: [issuer],
   url: false,
   previewSubdomains: false,
+  // Next to the database, in Virginia. Each request runs several queries. Assets stay at the edge.
+  placement: { region: "aws:us-east-1" },
   compatibilityDate: "2026-07-09",
   compatibilityFlags: [
     "nodejs_compat",
