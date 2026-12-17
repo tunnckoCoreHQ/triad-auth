@@ -1,0 +1,27 @@
+@layer ui-sdk;
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wght.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+
+@theme {
+  --color-ink: oklch(0.08 0 0);
+  --color-surface: oklch(0.15 0.006 110);
+  --color-paper: oklch(0.97 0 0);
+  --color-signal: oklch(0.72 0.19 38);
+  --color-danger: oklch(0.73 0.19 25);
+  --color-rule: oklch(0.31 0.008 110);
+  --color-muted: oklch(0.75 0.01 110);
+  --font-sans: "Archivo Variable", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+@layer base {
+  body {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 3px;
+  }
+}

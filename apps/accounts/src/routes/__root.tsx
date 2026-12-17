@@ -1,0 +1,72 @@
+import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { createAgent, registerTools } from "@ui-sdk/react/agent";
+import { ArrowUpRight } from "lucide-react";
+import { useEffect } from "react";
+
+import { origin } from "../auth";
+
+import style from "../style.css?url";
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "referrer", content: "no-referrer" },
+      { name: "theme-color", content: "oklch(0.08 0 0)" },
+      { title: "Accounts | Triad" },
+    ],
+    links: [
+      { rel: "stylesheet", href: style },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+    ],
+  }),
+  component: Shell,
+});
+
+function Shell() {
+  useEffect(() => {
+    const agent = createAgent();
+    return registerTools(agent, { allow: (step) => !step.confirm });
+  }, []);
+
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body className="flex min-h-svh flex-col font-sans antialiased">
+        <header className="border-rule mx-auto flex w-full max-w-5xl items-center gap-3 border-b px-4 py-4 sm:px-6">
+          <a
+            className="hover:text-signal text-3xl leading-none font-black tracking-tighter"
+            href={origin}
+          >
+            triad<span className="text-signal">/</span>
+          </a>
+          <span className="text-muted font-mono text-xs tracking-widest uppercase">Accounts</span>
+          <a
+            className="hover:text-signal ml-auto flex items-center gap-1 text-sm"
+            href={`${origin}/docs`}
+          >
+            Docs <ArrowUpRight className="size-4" />
+          </a>
+        </header>
+        <main className="mx-auto grid w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
+          <Outlet />
+        </main>
+        <footer className="border-rule text-muted mx-auto flex w-full max-w-5xl flex-wrap gap-x-5 gap-y-2 border-t px-4 py-5 text-sm sm:px-6">
+          <a className="hover:text-signal" href={`${origin}/privacy`}>
+            Privacy
+          </a>
+          <a className="hover:text-signal" href={`${origin}/terms`}>
+            Terms
+          </a>
+          <a className="hover:text-signal ml-auto" href={origin}>
+            Triad Auth ↗
+          </a>
+        </footer>
+        <Scripts />
+      </body>
+    </html>
+  );
+}

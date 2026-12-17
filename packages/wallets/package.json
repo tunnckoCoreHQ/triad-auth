@@ -1,0 +1,24 @@
+{
+  "name": "wallets",
+  "private": true,
+  "description": "Wallet profiles and signatures shared by the issuer and Accounts",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/curves": "catalog:crypto",
+    "@noble/hashes": "catalog:crypto",
+    "@scure/base": "catalog:crypto",
+    "@scure/bip32": "catalog:crypto",
+    "@scure/btc-signer": "catalog:crypto",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:types"
+  }
+}
