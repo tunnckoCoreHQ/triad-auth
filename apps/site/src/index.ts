@@ -139,15 +139,12 @@ export function createWorker<Configuration>(services: WorkerServices<Configurati
       if (within(WALLET_API_BASE_PATH)) {
         return respond(await services.handleWalletBroker(request, env, await getAuth(env)));
       }
-      if (metadataPath) {
-        return respond(
-          await getAuth(env).handler(new Request(new URL(metadataPath, url), request)),
-        );
-      }
-      if (isAuthPath(url.pathname)) {
+      if (metadataPath || isAuthPath(url.pathname)) {
         const { handler } = await getAuth(env);
 
-        return respond(await handler(request));
+        return respond(
+          await handler(metadataPath ? new Request(new URL(metadataPath, url), request) : request),
+        );
       }
       const resourceDocument = protectedResourceDocument(url, env);
 
