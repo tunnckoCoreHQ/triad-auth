@@ -15,8 +15,15 @@ export type Session = {
   expiresAt: string;
   device: string | null;
 };
-export type App = { id: string; name: string; scopes: string[]; approvedAt: string };
-export type Identity = { sub: string; account_sub: string; provider_sub: string };
+export type App = {
+  id: string;
+  name: string;
+  // The ID of this account in that app. Every app gets another one.
+  pairwiseSub: string;
+  scopes: string[];
+  approvedAt: string;
+};
+export type Identity = { account_sub: string; provider_sub: string };
 export type Passkey = {
   id: string;
   name: string | null;
@@ -48,7 +55,7 @@ function endpoint(url: string) {
   return url;
 }
 
-async function discovery() {
+async function readConfiguration() {
   const response = await fetch(`${issuer}/.well-known/openid-configuration`, {
     credentials: "omit",
   });
@@ -64,6 +71,18 @@ async function discovery() {
     userinfo: endpoint(config.userinfo_endpoint),
     issuer: endpoint(config.issuer),
   };
+}
+
+let configuration: ReturnType<typeof readConfiguration> | undefined;
+
+// The endpoints do not change while a page is open. A failed read is tried again.
+function discovery() {
+  configuration ??= readConfiguration().catch((cause: unknown) => {
+    configuration = undefined;
+    throw cause;
+  });
+
+  return configuration;
 }
 
 export function clientId() {
@@ -153,19 +172,46 @@ export async function redeem(query: URLSearchParams, { state, verifier }: Transa
   }
 
   sessionStorage.setItem(tokenKey, result.access_token);
+  sessionStorage.setItem(
+    accountKey(tokenClaims(result.access_token).account_sub),
+    result.access_token,
+  );
+}
+
+function accountKey(accountSub: string) {
+  return `${tokenKey}.${accountSub}`;
+}
+
+function tokenClaims(token: string): { account_sub: string; exp: number } {
+  const payload = token.split(".")[1] ?? "";
+
+  return JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/")));
 }
 
 // The account this tab has access to, also after the token expired.
 export function tokenAccount(): string | undefined {
-  const payload = sessionStorage.getItem(tokenKey)?.split(".")[1];
-  if (!payload) {
-    return undefined;
+  const token = sessionStorage.getItem(tokenKey);
+
+  return token ? tokenClaims(token).account_sub : undefined;
+}
+
+// Goes back to an account this tab had access to, while its token is still good for a while.
+export function reuseToken(accountSub: string): boolean {
+  const token = sessionStorage.getItem(accountKey(accountSub));
+  if (!token || tokenClaims(token).exp * 1000 < Date.now() + 30_000) {
+    return false;
   }
 
-  return JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))).account_sub;
+  sessionStorage.setItem(tokenKey, token);
+
+  return true;
 }
 
 export function leave() {
+  const accountSub = tokenAccount();
+  if (accountSub) {
+    sessionStorage.removeItem(accountKey(accountSub));
+  }
   sessionStorage.removeItem(tokenKey);
   location.replace("/");
 }

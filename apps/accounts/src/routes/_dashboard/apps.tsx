@@ -9,6 +9,7 @@ import { AddressSelect } from "../../components/address-select";
 import { AppSummary, appHost, byApproval } from "../../components/app-summary";
 import { Avatar } from "../../components/avatar";
 import { ConfirmDialog } from "../../components/confirm-dialog";
+import { Identifier } from "../../components/identifier";
 import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";
 import { Badge, Problem, useAction } from "../../components/panel";
@@ -107,12 +108,10 @@ function AppDetails({ app }: { app: App }) {
             <p className="text-muted text-sm">Approved {formatDay(app.approvedAt)}</p>
           </div>
         </div>
-        <div className="grid min-w-0 gap-1">
-          <span className="text-muted font-mono text-[0.7rem] tracking-widest uppercase">
-            Client ID
-          </span>
-          <LongId value={app.id} label="client ID" />
-        </div>
+        <dl className="grid gap-4">
+          <Identifier term="Client ID" value={app.id} />
+          <Identifier term="Your ID in this app" value={app.pairwiseSub} />
+        </dl>
         <ScopeList scopes={app.scopes} sees="It sees" can="It can" />
         {app.scopes.includes("wallet") && <SharedWallet app={app} />}
         <div className="border-rule grid gap-4 border-t pt-4 sm:flex sm:items-center sm:justify-between">

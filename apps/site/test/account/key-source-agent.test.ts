@@ -197,6 +197,7 @@ it(
         {
           id: CLIENT_ID,
           name: "Key Agent",
+          pairwiseSub: expect.stringMatching(/^pws_[0-9a-f]{64}$/),
           scopes: ALL_SCOPES.split(" "),
           approvedAt: expect.any(String),
         },

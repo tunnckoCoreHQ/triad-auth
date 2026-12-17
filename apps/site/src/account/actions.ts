@@ -13,6 +13,7 @@ import {
   walletDisclosure,
   walletRequest,
 } from "../better-auth/drizzle-schema";
+import { pairwiseSubject } from "../better-auth/identity/subjects";
 import { scopes } from "./authorize";
 import {
   type AccountContext,
@@ -30,7 +31,7 @@ import {
 } from "./credentials";
 import type { Operation } from "./operations";
 
-async function listApps(db: TriadDatabase, userId: string) {
+async function listApps({ db, env }: AccountContext, userId: string) {
   const grants = await db
     .select({
       id: oauthClient.clientId,
@@ -53,7 +54,15 @@ async function listApps(db: TriadDatabase, userId: string) {
       approvedAt,
     });
   }
-  return Response.json({ apps: [...apps.values()] });
+
+  return Response.json({
+    apps: await Promise.all(
+      [...apps.values()].map(async (app) => ({
+        ...app,
+        pairwiseSub: await pairwiseSubject(env.IDENTIFIER_SECRET, userId, app.id),
+      })),
+    ),
+  });
 }
 
 async function revokeApp(db: TriadDatabase, userId: string, id: string) {
@@ -121,7 +130,7 @@ export async function execute(
       return deleted();
     }
     case "listApps": {
-      return listApps(db, userId);
+      return listApps(context, userId);
     }
     case "revokeApp": {
       await revokeApp(db, userId, parameters.id);

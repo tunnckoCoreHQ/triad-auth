@@ -21,6 +21,7 @@ const apps = z.object({
     z.object({
       id,
       name: z.string(),
+      pairwiseSub: z.string(),
       scopes: z.array(z.string()),
       approvedAt: z.iso.datetime(),
     }),

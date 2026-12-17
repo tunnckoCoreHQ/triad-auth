@@ -144,7 +144,13 @@ it("revokes only the caller's consent, including for device tokens without sid",
   const claims = { scope: "apps:read", sid: undefined };
   expect(await (await send("/apps", claims)).json()).toEqual({
     apps: [
-      { id: clientId, name: "Accounts", scopes: ACCOUNT_SCOPES, approvedAt: expect.any(String) },
+      {
+        id: clientId,
+        name: "Accounts",
+        pairwiseSub: expect.stringMatching(/^pws_[0-9a-f]{64}$/),
+        scopes: ACCOUNT_SCOPES,
+        approvedAt: expect.any(String),
+      },
     ],
   });
   expect(

@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button as Control } from "@ui-sdk/react/button";
-import { IdCard, KeyRound, Laptop, Layers } from "lucide-react";
+import { KeyRound, Laptop, Layers } from "lucide-react";
 import { WALLET_NAMES } from "wallets/profiles";
 
 import { deleteAccount } from "../../auth";
 import { AppSummary, byApproval } from "../../components/app-summary";
 import { ConfirmDialog } from "../../components/confirm-dialog";
-import { LongId } from "../../components/long-id";
+import { Identifier } from "../../components/identifier";
 import { PageTitle } from "../../components/page-title";
 import { Panel } from "../../components/panel";
 import { useDashboard } from "../../dashboard";
@@ -20,9 +20,15 @@ const RECENT_SESSIONS = 3;
 const LINK = "text-muted hover:text-paper -my-3 flex min-h-11 items-center text-sm font-semibold";
 
 function Overview() {
+  const { identity } = useDashboard().account;
+
   return (
     <>
       <PageTitle title="Overview">What can reach this account, and the ways it signs in.</PageTitle>
+      <dl className="flex flex-wrap gap-x-10 gap-y-4">
+        <Identifier term="Account ID" value={identity.account_sub} />
+        <Identifier term="Provider ID" value={identity.provider_sub} />
+      </dl>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <RecentApps />
         <div className="grid min-w-0 items-start gap-6 sm:max-xl:grid-cols-2">
@@ -30,7 +36,6 @@ function Overview() {
           <SignInMethods />
         </div>
       </div>
-      <Identifiers />
       <DeleteAccount />
     </>
   );
@@ -139,31 +144,6 @@ function Line({ name, detail }: { name: string; detail: string }) {
       <span className="truncate font-semibold">{name}</span>
       <span className="text-muted truncate text-sm">{detail}</span>
     </li>
-  );
-}
-
-function Identifiers() {
-  const { identity } = useDashboard().account;
-
-  return (
-    <Panel icon={<IdCard />} title="Your IDs">
-      <dl className="grid gap-4 sm:grid-cols-3">
-        <Identifier term="Account ID" value={identity.account_sub} />
-        <Identifier term="Provider ID" value={identity.provider_sub} />
-        <Identifier term="ID in Accounts" value={identity.sub} />
-      </dl>
-    </Panel>
-  );
-}
-
-function Identifier({ term, value }: { term: string; value: string }) {
-  return (
-    <div className="grid min-w-0 gap-1">
-      <dt className="text-muted font-mono text-[0.7rem] tracking-widest uppercase">{term}</dt>
-      <dd className="min-w-0">
-        <LongId value={value} label={term} />
-      </dd>
-    </div>
   );
 }
 

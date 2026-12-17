@@ -6,6 +6,7 @@ import {
   leave,
   origin,
   redeem,
+  reuseToken,
   startAuthorization,
   tokenAccount,
   type Session,
@@ -80,9 +81,12 @@ export async function activeSession(): Promise<DeviceSession | undefined> {
 
 // Gives this tab access to another account of this browser. The page stays, unless that account has
 // not approved Accounts yet and the person has to do that first.
-export async function switchAccount({ token }: DeviceSession) {
+export async function switchAccount({ accountSub, token }: DeviceSession) {
   const failure = "Could not switch to this account.";
   await issuer("/api/auth/multi-session/set-active", failure, { sessionToken: token });
+  if (reuseToken(accountSub)) {
+    return;
+  }
 
   const { url, transaction } = await startAuthorization("select_account");
   const chooser = destination(await issuer(url.slice(origin.length), failure), failure);
