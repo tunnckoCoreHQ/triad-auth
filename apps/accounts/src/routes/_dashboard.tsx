@@ -13,11 +13,12 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { loadAccount, ReauthenticateError, signedIn, signIn, type Account } from "../auth";
+import { loadAccount, ReauthenticateError, type Account } from "../account";
+import { accessToken, hasLeft, signIn } from "../auth";
 import { AccountMenu } from "../components/account-menu";
 import { Button } from "../components/ui/button";
 import { DashboardProvider } from "../dashboard";
-import { loadSessions, signOut, type DeviceSession } from "../device-sessions";
+import { loadSessions, openActiveAccount, signOut, type DeviceSession } from "../device-sessions";
 
 export const Route = createFileRoute("/_dashboard")({ component: Dashboard });
 
@@ -40,6 +41,11 @@ function Dashboard() {
 
   async function load() {
     try {
+      if (!accessToken() && (hasLeft() || !(await openActiveAccount()))) {
+        setView({ name: "signed-out" });
+        return;
+      }
+
       const [account, device] = await Promise.all([
         loadAccount(),
         loadSessions().catch(() => undefined),
@@ -54,10 +60,6 @@ function Dashboard() {
     if (location.hash) {
       setReopen(decodeURIComponent(location.hash.slice(1)));
       history.replaceState(history.state, "", location.pathname + location.search);
-    }
-    if (!signedIn()) {
-      setView({ name: "signed-out" });
-      return;
     }
     void load();
   }, []);

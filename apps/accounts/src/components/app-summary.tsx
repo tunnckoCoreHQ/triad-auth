@@ -1,4 +1,5 @@
-import { clientId, type App } from "../auth";
+import type { App } from "../account";
+import { clientId } from "../auth";
 import { shortId } from "../utils";
 import { Avatar } from "./avatar";
 import { Badge } from "./panel";

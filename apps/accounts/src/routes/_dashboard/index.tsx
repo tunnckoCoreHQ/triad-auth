@@ -3,7 +3,7 @@ import { Button as Control } from "@ui-sdk/react/button";
 import { KeyRound, Laptop, Layers } from "lucide-react";
 import { WALLET_NAMES } from "wallets/profiles";
 
-import { deleteAccount } from "../../auth";
+import { deleteAccount } from "../../account";
 import { AppSummary, byApproval } from "../../components/app-summary";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { Identifier } from "../../components/identifier";

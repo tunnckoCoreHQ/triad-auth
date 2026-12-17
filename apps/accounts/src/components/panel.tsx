@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 
-import { ReauthenticateError, signIn } from "../auth";
+import { ReauthenticateError } from "../account";
+import { signIn } from "../auth";
 import { Button } from "./ui/button";
 
 export function Panel({

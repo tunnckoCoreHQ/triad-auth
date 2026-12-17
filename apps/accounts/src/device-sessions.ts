@@ -9,7 +9,6 @@ import {
   reuseToken,
   startAuthorization,
   tokenAccount,
-  type Session,
 } from "./auth";
 import { destination, isRecord, issuer } from "./issuer";
 
@@ -26,7 +25,7 @@ export function sourceName(provider: string): string {
 }
 
 // A sign-in without a browser has no device name.
-export function sessionName({ device }: Session): string {
+export function sessionName({ device }: { device: string | null }): string {
   return device ?? "Unknown device";
 }
 
@@ -79,14 +78,17 @@ export async function activeSession(): Promise<DeviceSession | undefined> {
   return sessions?.find((session) => session.accountSub === activeAccountSub);
 }
 
-// Gives this tab access to another account of this browser. The page stays, unless that account has
-// not approved Accounts yet and the person has to do that first.
-export async function switchAccount({ accountSub, token }: DeviceSession) {
-  const failure = "Could not switch to this account.";
-  await issuer("/api/auth/multi-session/set-active", failure, { sessionToken: token });
-  if (reuseToken(accountSub)) {
-    return;
-  }
+async function setActive({ token }: DeviceSession) {
+  await issuer("/api/auth/multi-session/set-active", "Could not switch to this account.", {
+    sessionToken: token,
+  });
+}
+
+// Turns the Triad session of an account into a token for this tab, without leaving the page.
+// An account that has not approved Accounts yet has to see the returned consent screen first.
+async function openAccount(session: DeviceSession) {
+  const failure = "Could not open this account.";
+  await setActive(session);
 
   const { url, transaction } = await startAuthorization("select_account");
   const chooser = destination(await issuer(url.slice(origin.length), failure), failure);
@@ -97,10 +99,48 @@ export async function switchAccount({ accountSub, token }: DeviceSession) {
   const next = new URL(destination(chosen, failure));
   if (isCallback(next)) {
     await redeem(next.searchParams, transaction);
+    return undefined;
+  }
+
+  return { url: next.href, transaction };
+}
+
+export async function switchAccount(session: DeviceSession) {
+  if (reuseToken(session.accountSub)) {
+    await setActive(session);
     return;
   }
 
-  continueElsewhere(next.href, transaction, location.pathname);
+  const consent = await openAccount(session);
+  if (consent) {
+    continueElsewhere(consent.url, consent.transaction, location.pathname);
+  }
+}
+
+// A browser that is signed in to Triad opens Accounts in a new tab without a second sign-in.
+export async function openActiveAccount(): Promise<boolean> {
+  const session = await activeSession();
+
+  return session !== undefined && (await openAccount(session)) === undefined;
+}
+
+async function renew(): Promise<boolean> {
+  const { sessions } = await loadSessions();
+  const account = tokenAccount();
+  const session = sessions?.find(({ accountSub }) => accountSub === account);
+
+  return session !== undefined && (await openAccount(session)) === undefined;
+}
+
+let renewal: Promise<boolean> | undefined;
+
+// Gets a new token while the Triad session lasts. Requests that fail together share one renewal.
+export function renewAccess(): Promise<boolean> {
+  renewal ??= renew().finally(() => {
+    renewal = undefined;
+  });
+
+  return renewal;
 }
 
 // Ends the Triad session of this account in this browser. Other accounts stay signed in.

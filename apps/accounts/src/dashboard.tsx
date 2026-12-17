@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-import type { Account } from "./auth";
+import type { Account } from "./account";
 import type { DeviceSession } from "./device-sessions";
 
 type Dashboard = {

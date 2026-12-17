@@ -10,7 +10,8 @@ import {
 import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ReauthenticateError, signIn } from "../auth";
+import { ReauthenticateError } from "../account";
+import { signIn } from "../auth";
 import { useDashboard } from "../dashboard";
 import { Button, buttonVariants } from "./ui/button";
 

@@ -3,7 +3,7 @@ import { LoaderCircle, Plus } from "lucide-react";
 import { hasInjectedWallet } from "wallets/injected";
 import { WALLET_FAMILIES, WALLET_LABELS, WALLET_NAMES } from "wallets/profiles";
 
-import { remove, type Wallet } from "../../auth";
+import { remove, type Wallet } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";

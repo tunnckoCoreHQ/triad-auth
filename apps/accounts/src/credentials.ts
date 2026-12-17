@@ -3,7 +3,7 @@ import { signWalletMessage } from "wallets/injected";
 import { passkeyPrfResult, signWithPrfWallet, walletPrfExtension } from "wallets/prf";
 import type { WalletFamily } from "wallets/profiles";
 
-import { account } from "./auth";
+import { account } from "./account";
 import { passkeyCancelled } from "./utils";
 
 export async function attachPasskey(name: string) {

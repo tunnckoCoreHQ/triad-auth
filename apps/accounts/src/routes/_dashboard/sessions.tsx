@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { remove, type Session } from "../../auth";
+import { remove, type Session } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { PageTitle } from "../../components/page-title";
 import { Badge } from "../../components/panel";

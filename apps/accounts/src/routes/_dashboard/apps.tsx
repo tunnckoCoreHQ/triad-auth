@@ -4,7 +4,8 @@ import { Input } from "@ui-sdk/react/input";
 import { ArrowLeft, Search } from "lucide-react";
 import { useState } from "react";
 
-import { clientId, leave, remove, type App } from "../../auth";
+import { remove, type App } from "../../account";
+import { clientId, leave } from "../../auth";
 import { AddressSelect } from "../../components/address-select";
 import { AppSummary, appHost, byApproval } from "../../components/app-summary";
 import { Avatar } from "../../components/avatar";

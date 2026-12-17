@@ -5,7 +5,7 @@ import { Input } from "@ui-sdk/react/input";
 import { LoaderCircle, Plus } from "lucide-react";
 import { useState } from "react";
 
-import { remove, type Passkey } from "../../auth";
+import { remove, type Passkey } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { PageTitle } from "../../components/page-title";
 import { Badge, Panel, Problem, useAction } from "../../components/panel";
