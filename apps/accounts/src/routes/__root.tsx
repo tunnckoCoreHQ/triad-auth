@@ -31,6 +31,13 @@ const stage = /^(nightly|pr-\d+)\./.exec(new URL(origin).host)?.[1];
 function Shell() {
   // A browser agent may do what the person can. The browser decides when to ask the person first.
   useEffect(() => registerTools(createAgent(), { allow: () => true }), []);
+  // A deploy removes the files of the version this tab still runs. Loading the page again gets the new one.
+  useEffect(() => {
+    const reload = () => location.reload();
+    window.addEventListener("vite:preloadError", reload);
+
+    return () => window.removeEventListener("vite:preloadError", reload);
+  }, []);
 
   return (
     <html lang="en">
