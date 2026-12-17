@@ -277,7 +277,8 @@ function Dashboard({
             <div className="grid gap-1">
               <h3 className="font-semibold">Sign out</h3>
               <p className="text-muted text-sm">
-                Signs this account out of Triad in this browser. Other accounts stay signed in.
+                Signs this account out of Triad in this browser. Your other accounts and the apps
+                you use with Triad stay signed in.
               </p>
             </div>
             <Button variant="outline" onClick={() => signOut().catch(fail)}>
