@@ -170,6 +170,24 @@ describe("Triad protected-resource metadata routing", () => {
     expect(spies.fetchAssets).not.toHaveBeenCalled();
   });
 
+  it("does not wait for an auth instance whose request ended before it started", async () => {
+    const { services, spies } = createServices();
+    spies.createTriadAuth.mockReturnValueOnce({
+      ...services.createTriadAuth(),
+      $context: new Promise(() => {}),
+    });
+    spies.createTriadAuth.mockClear();
+    const worker = createWorker(services);
+    const request = (path: string) =>
+      new Request(`https://auth.example.com${path}`) as Parameters<typeof worker.fetch>[0];
+
+    void worker.fetch(request("/api/account/sessions"), createEnv(), context);
+    const response = await worker.fetch(request("/api/auth/get-session"), createEnv(), context);
+
+    expect(await response.text()).toBe("auth");
+    expect(spies.createTriadAuth).toHaveBeenCalledTimes(2);
+  });
+
   it("builds one auth instance for every request the Worker serves", async () => {
     const { services, spies } = createServices();
     const worker = createWorker(services);

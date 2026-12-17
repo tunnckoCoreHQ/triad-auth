@@ -89,4 +89,10 @@ await Worker("accounts", {
   assets: { not_found_handling: "single-page-application" },
 });
 
-await app.finalize();
+// Once a stage replaces a resource, Alchemy 0.94 records it in the state of the app. Finalizing the app
+// then deletes every recorded stage except this one, so finalize only this stage.
+const scope = app.children.get(stage);
+if (!scope) {
+  throw new Error(`Alchemy has no scope for stage ${stage}`);
+}
+await scope.finalize();
