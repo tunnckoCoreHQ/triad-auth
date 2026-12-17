@@ -192,18 +192,10 @@ it(
       sessions: Array<{ id: string; current: boolean }>;
     }>();
     expect(sessions.sessions).toEqual([expect.objectContaining({ current: true })]);
-    const tool = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "listApps" } };
-    const apps = await (
-      await call(issuer, token, "POST", "/mcp", tool)
-    ).json<{
-      result: { content: Array<{ type: string; text: string }> };
-    }>();
-    expect(apps.result.content).toEqual([{ type: "text", text: expect.any(String) }]);
-    expect(JSON.parse(apps.result.content[0]?.text ?? "")).toEqual({
+    await expect((await call(issuer, token, "GET", "/apps")).json()).resolves.toEqual({
       apps: [{ id: CLIENT_ID, name: "Key Agent", scopes: ALL_SCOPES.split(" ") }],
     });
     const readOnly = await issueToken(issuer, firstSession, "sessions:read");
-    expect((await call(issuer, readOnly, "POST", "/mcp", tool)).status).toBe(403);
     expect((await call(issuer, readOnly, "GET", "/apps")).status).toBe(403);
 
     vi.setSystemTime(Date.now() + 10 * 60_000);

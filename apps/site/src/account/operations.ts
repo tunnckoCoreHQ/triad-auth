@@ -2,6 +2,7 @@ import type { AccountScope } from "identity/account-scopes";
 import { z } from "zod";
 
 export const base = "/api/account";
+export const mcpPath = `${base}/mcp`;
 const id = z.string().min(1);
 const webAuthnJson = z.looseObject({});
 const sessions = z.object({

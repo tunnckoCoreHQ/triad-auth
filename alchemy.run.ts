@@ -69,6 +69,8 @@ await Worker("issuer", {
       "!/api/docs/*",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",
+      "/.well-known/oauth-authorization-server/*",
+      "/.well-known/openid-configuration/*",
     ],
     html_handling: "drop-trailing-slash",
     not_found_handling: "404-page",

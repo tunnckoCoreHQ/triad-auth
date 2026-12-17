@@ -163,6 +163,23 @@ describe("Triad Better Auth integration configuration", () => {
         identifier: "https://auth.example.com/api/account",
         name: "Triad Accounts",
       },
+      {
+        accessTokenTtl: 300,
+        allowedScopes: [
+          "sessions:read",
+          "sessions:revoke",
+          "apps:read",
+          "apps:revoke",
+          "account:delete",
+          "passkeys:read",
+          "passkeys:write",
+          "wallets:read",
+          "wallets:write",
+        ],
+        disabled: false,
+        identifier: "https://auth.example.com/api/account/mcp",
+        name: "Triad Accounts MCP",
+      },
     ]);
     expect(providerPlugin.options.scopes).toEqual([
       "openid",

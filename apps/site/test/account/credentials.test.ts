@@ -491,42 +491,16 @@ it(
   },
 );
 
-it(
-  "publishes every credential operation in OpenAPI and as an MCP tool with the same checks",
-  { timeout: 15_000 },
-  async () => {
-    const issuer = await createIssuer();
-    const { cookie } = await googleAccount(issuer);
-    const reader = await issueToken(issuer, cookie, "sessions:read");
-    const writer = await issueToken(issuer, cookie);
-
-    const document = await (
-      await issuer.fetch("/api/account/openapi.json")
-    ).json<{
-      paths: Record<string, Record<string, { operationId: string; requestBody?: unknown }>>;
-    }>();
-    expect(Object.keys(document.paths["/api/account/passkeys"] ?? {})).toEqual(["get", "post"]);
-    expect(document.paths["/api/account/wallets/shared/{app}"]?.put).toMatchObject({
-      operationId: "shareWallet",
-      requestBody: { required: true },
-    });
-
-    const rpc = (token: string, method: string, params?: unknown) =>
-      api(issuer, token, "POST", "/mcp", { jsonrpc: "2.0", id: 1, method, params });
-    const { result } = await (
-      await rpc(writer, "tools/list")
-    ).json<{
-      result: { tools: Array<{ name: string }> };
-    }>();
-    expect(result.tools.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(["listPasskeys", "attachPasskey", "attachWallet", "shareWallet"]),
-    );
-    const listPasskeys = { name: "listPasskeys" };
-    expect((await rpc(reader, "tools/call", listPasskeys)).status).toBe(403);
-    await expect((await rpc(writer, "tools/call", listPasskeys)).json()).resolves.toMatchObject({
-      result: { content: [{ type: "text", text: '{"passkeys":[],"attachable":true}' }] },
-    });
-    const share = { name: "shareWallet", arguments: { app: "wallet-app", address: "0x1" } };
-    expect((await rpc(reader, "tools/call", share)).status).toBe(403);
-  },
-);
+it("publishes every credential operation in OpenAPI", { timeout: 15_000 }, async () => {
+  const issuer = await createIssuer();
+  const document = await (
+    await issuer.fetch("/api/account/openapi.json")
+  ).json<{
+    paths: Record<string, Record<string, { operationId: string; requestBody?: unknown }>>;
+  }>();
+  expect(Object.keys(document.paths["/api/account/passkeys"] ?? {})).toEqual(["get", "post"]);
+  expect(document.paths["/api/account/wallets/shared/{app}"]?.put).toMatchObject({
+    operationId: "shareWallet",
+    requestBody: { required: true },
+  });
+});

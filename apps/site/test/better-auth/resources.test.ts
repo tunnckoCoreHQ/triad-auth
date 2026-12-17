@@ -50,6 +50,23 @@ describe("Triad OAuth resource fragment", () => {
           identifier: "https://auth.example.com/api/account",
           name: "Triad Accounts",
         },
+        {
+          accessTokenTtl: 300,
+          allowedScopes: [
+            "sessions:read",
+            "sessions:revoke",
+            "apps:read",
+            "apps:revoke",
+            "account:delete",
+            "passkeys:read",
+            "passkeys:write",
+            "wallets:read",
+            "wallets:write",
+          ],
+          disabled: false,
+          identifier: "https://auth.example.com/api/account/mcp",
+          name: "Triad Accounts MCP",
+        },
       ],
       scopes: [
         "openid",
@@ -208,6 +225,17 @@ describe("Triad RFC 9728 protected-resource metadata", () => {
             "wallets:read",
             "wallets:write",
           ],
+        },
+      },
+      {
+        metadataUrl:
+          "https://auth.example.com/.well-known/oauth-protected-resource/api/account/mcp",
+        document: {
+          authorization_servers: ["https://auth.example.com/api/auth"],
+          bearer_methods_supported: ["header"],
+          resource: "https://auth.example.com/api/account/mcp",
+          resource_name: "Triad Accounts MCP",
+          scopes_supported: ["sessions:read", "apps:read", "passkeys:read", "wallets:read"],
         },
       },
     ]);

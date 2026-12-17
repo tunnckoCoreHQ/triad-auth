@@ -9,7 +9,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { ACCOUNT_SCOPES } from "identity/account-scopes";
 
-import { base, isAccountsOnlyScope } from "../../account/operations";
+import { base, isAccountsOnlyScope, mcpPath } from "../../account/operations";
 import { isRecord } from "../../utils";
 import { AUTH_BASE_PATH, accountsOrigin } from "../auth";
 import { DISCLOSURE_SCOPES, canonicalDisclosureScopes } from "../disclosures";
@@ -18,6 +18,8 @@ export const ACCESS_TOKEN_TTL_SECONDS = 5 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 const RESOURCE_SCOPES = [...DISCLOSURE_SCOPES, ...ACCOUNT_SCOPES] as const;
+// MCP clients ask for scopes_supported first and step up to the rest when a tool needs it.
+const MCP_STARTING_SCOPES = ACCOUNT_SCOPES.filter((scope) => scope.endsWith(":read"));
 
 export type TriadScope = (typeof RESOURCE_SCOPES)[number];
 
@@ -145,6 +147,18 @@ function accountResource(origin: string): TriadRecognizedResource {
   };
 }
 
+// The MCP server is its own protected resource: RFC 9728 requires the metadata
+// behind a 401 to name the exact URL the client called.
+function mcpResource(origin: string): TriadRecognizedResource {
+  return {
+    identifier: new URL(mcpPath, origin).href,
+    name: "Triad Accounts MCP",
+    accessTokenTtl: ACCESS_TOKEN_TTL_SECONDS,
+    allowedScopes: [...ACCOUNT_SCOPES],
+    disabled: false,
+  };
+}
+
 function metadataUrl(identifier: string): string | undefined {
   const resource = new URL(identifier);
   if (resource.protocol !== "https:") {
@@ -162,6 +176,7 @@ function metadataUrl(identifier: string): string | undefined {
 function protectedResourceMetadata(
   resource: TriadRecognizedResource,
   issuer: string,
+  scopesSupported: readonly TriadScope[],
 ): TriadProtectedResourceMetadata | undefined {
   const location = metadataUrl(resource.identifier);
   if (!location) {
@@ -173,7 +188,7 @@ function protectedResourceMetadata(
     document: {
       resource: resource.identifier,
       authorization_servers: [issuer],
-      scopes_supported: [...resource.allowedScopes],
+      scopes_supported: [...scopesSupported],
       bearer_methods_supported: ["header"],
       resource_name: resource.name,
     },
@@ -183,7 +198,9 @@ function protectedResourceMetadata(
 export function createTriadResourceFragment(env: { AUTH_ORIGIN: string }): TriadResourceFragment {
   const origin = canonicalOrigin(env.AUTH_ORIGIN);
   const issuer = authorizationServer(origin);
-  const recognizedResources = [accountResource(origin)];
+  const account = accountResource(origin);
+  const mcp = mcpResource(origin);
+  const recognizedResources = [account, mcp];
   const scopes: TriadScope[] = [...RESOURCE_SCOPES];
   const accountsClientId = `${accountsOrigin(origin)}/client.json`;
 
@@ -200,11 +217,10 @@ export function createTriadResourceFragment(env: { AUTH_ORIGIN: string }): Triad
     },
     oauthProviderExtensions: [accountsOnlyScopeExtension(accountsClientId)],
     betterAuthPlugins: [accountsOnlyDeviceScopes(accountsClientId)],
-    protectedResourceMetadata: recognizedResources.flatMap((resource) => {
-      const metadata = protectedResourceMetadata(resource, issuer);
-
-      return metadata ? [metadata] : [];
-    }),
+    protectedResourceMetadata: [
+      protectedResourceMetadata(account, issuer, account.allowedScopes),
+      protectedResourceMetadata(mcp, issuer, MCP_STARTING_SCOPES),
+    ].flatMap((metadata) => (metadata ? [metadata] : [])),
   };
 }
 

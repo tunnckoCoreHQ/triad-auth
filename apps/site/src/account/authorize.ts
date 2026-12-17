@@ -5,7 +5,7 @@ import { z } from "zod";
 import { AUTH_BASE_PATH } from "../better-auth/auth";
 import type { TriadDatabase } from "../better-auth/database";
 import { jwks, oauthClient, oauthConsent, session } from "../better-auth/drizzle-schema";
-import { base, type Operation } from "./operations";
+import type { Operation } from "./operations";
 
 export const scopes = z.array(z.string());
 const claims = z.object({
@@ -17,14 +17,30 @@ const claims = z.object({
   cnf: z.never().optional(),
 });
 
+// A resource the token must be issued for, with the metadata its challenges point to.
+export interface ProtectedResource {
+  identifier: string;
+  metadata: string;
+}
+
 export interface Principal {
   userId: string;
   sid?: string;
   scopes: string[];
   authTime?: number;
+  resource: ProtectedResource;
 }
 
-async function verify(token: string, origin: string, db: TriadDatabase) {
+export function protectedResource(authOrigin: string, path: string): ProtectedResource {
+  const { origin } = new URL(authOrigin);
+
+  return {
+    identifier: `${origin}${path}`,
+    metadata: `${origin}/.well-known/oauth-protected-resource${path}`,
+  };
+}
+
+async function verify(token: string, resource: ProtectedResource, db: TriadDatabase) {
   const { payload } = await jwtVerify(
     token,
     async ({ kid }) => {
@@ -42,8 +58,8 @@ async function verify(token: string, origin: string, db: TriadDatabase) {
       return importJWK(JSON.parse(key.publicKey), "ES256");
     },
     {
-      issuer: new URL(AUTH_BASE_PATH, origin).href,
-      audience: new URL(base, origin).href,
+      issuer: new URL(AUTH_BASE_PATH, resource.identifier).href,
+      audience: resource.identifier,
       algorithms: ["ES256"],
       typ: "at+jwt",
       requiredClaims: ["exp", "iat", "sub", "jti"],
@@ -52,16 +68,20 @@ async function verify(token: string, origin: string, db: TriadDatabase) {
   return claims.parse(payload);
 }
 
-export async function authenticate(request: Request, origin: string, db: TriadDatabase) {
+export async function authenticate(
+  request: Request,
+  resource: ProtectedResource,
+  db: TriadDatabase,
+) {
   const token = /^Bearer ([^ ]+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
-  const payload = token ? await verify(token, origin, db).catch(() => undefined) : undefined;
+  const payload = token ? await verify(token, resource, db).catch(() => undefined) : undefined;
   const invalid = () =>
     Response.json(
       { error: "invalid_token" },
       {
         status: 401,
         headers: {
-          "WWW-Authenticate": `Bearer error="invalid_token", resource_metadata="${origin}/.well-known/oauth-protected-resource${base}"`,
+          "WWW-Authenticate": `Bearer error="invalid_token", resource_metadata="${resource.metadata}"`,
         },
       },
     );
@@ -101,9 +121,11 @@ export async function authenticate(request: Request, origin: string, db: TriadDa
     sid,
     scopes: payload.scope.split(" ").filter((scope) => granted.has(scope)),
     authTime: payload.triad_auth_time,
+    resource,
   } satisfies Principal;
 }
 
+// The challenges follow RFC 6750 and RFC 9470, so a client can step up to the scope or sign-in it lacks.
 export function permit(principal: Principal, operation: Operation) {
   if (!principal.scopes.includes(operation.scope)) {
     return Response.json(
@@ -111,7 +133,7 @@ export function permit(principal: Principal, operation: Operation) {
       {
         status: 403,
         headers: {
-          "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${operation.scope}"`,
+          "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${operation.scope}", resource_metadata="${principal.resource.metadata}"`,
         },
       },
     );
@@ -122,18 +144,21 @@ export function permit(principal: Principal, operation: Operation) {
   const now = Math.floor(Date.now() / 1000);
   const { authTime } = principal;
   if (!authTime || authTime > now || now - authTime > 300) {
-    return insufficientUserAuthentication();
+    return insufficientUserAuthentication(principal.resource, operation.scope);
   }
 }
 
-export function insufficientUserAuthentication() {
+export function insufficientUserAuthentication(resource: ProtectedResource, scope?: string) {
+  const challenge = [
+    'error="insufficient_user_authentication"',
+    'error_description="Sign in again; this needs a sign-in within the last 5 minutes"',
+    'max_age="300"',
+    ...(scope ? [`scope="${scope}"`] : []),
+    `resource_metadata="${resource.metadata}"`,
+  ];
+
   return Response.json(
     { error: "insufficient_user_authentication" },
-    {
-      status: 401,
-      headers: {
-        "WWW-Authenticate": 'Bearer error="insufficient_user_authentication", max_age="300"',
-      },
-    },
+    { status: 401, headers: { "WWW-Authenticate": `Bearer ${challenge.join(", ")}` } },
   );
 }

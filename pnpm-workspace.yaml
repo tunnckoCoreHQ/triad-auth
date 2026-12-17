@@ -44,6 +44,8 @@ catalogs:
     tsrs: 7.1.0-beta.tsrs5
     ultracite: 7.12.2
     "@agentmail/agentid-better-auth": 0.1.1
+    "@modelcontextprotocol/server": 2.5.0
+    "@modelcontextprotocol/client": 2.5.0
   types:
     "@cloudflare/workers-types": 5.20260928.1
     "@types/bun": 1.4.2
