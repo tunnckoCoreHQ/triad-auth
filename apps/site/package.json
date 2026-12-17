@@ -6,9 +6,10 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build": "astro build && cd src/content && blume build && cp -R dist ../../dist/docs",
+    "build": "blume build",
     "check": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
+    "dev": "blume dev",
     "test": "vitest run"
   },
   "dependencies": {
@@ -28,7 +29,6 @@
     "@simplewebauthn/server": "14.0.3",
     "@tunnckocore/better-auth-key-source": "nightly",
     "@tunnckocore/better-auth-siwx": "nightly",
-    "astro": "catalog:",
     "auth": "catalog:better-auth",
     "better-auth": "catalog:better-auth",
     "drizzle-orm": "catalog:",
@@ -41,6 +41,7 @@
     "@cloudflare/workers-types": "catalog:types",
     "@types/bun": "catalog:types",
     "@types/node": "catalog:types",
+    "astro": "catalog:",
     "blume": "2.2.7",
     "drizzle-kit": "catalog:",
     "emulate": "catalog:",

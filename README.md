@@ -6,7 +6,7 @@ Triad is an OAuth and OpenID Connect issuer for people and agents. Each token na
 
 | App | Path | Serves |
 | --- | --- | --- |
-| Site and issuer | `apps/site` | The landing page, docs at `/docs`, terms, privacy, sign-in, consent, device approval, wallet authorization, Better Auth under `/api/auth`, and the account API under `/api/account` |
+| Site and issuer | `apps/site` | One Worker. `blume build` makes its static assets: the landing page, docs at `/docs`, terms, privacy, sign-in, consent, device approval and wallet authorization. `src/index.ts` serves Better Auth under `/api/auth` and the account API under `/api/account` |
 | Accounts | `apps/accounts` | The OAuth client where an Account Holder manages Triad Sessions, connected apps, passkeys, wallets and the account |
 
 Both apps use `packages/wallets` for wallet profiles and signatures.

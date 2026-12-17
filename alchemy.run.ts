@@ -66,6 +66,7 @@ await Worker("issuer", {
     run_worker_first: [
       "/api",
       "/api/*",
+      "!/api/docs/*",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",
     ],
