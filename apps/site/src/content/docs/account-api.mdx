@@ -1,0 +1,70 @@
+---
+title: Account API and MCP
+description: Manage Triad Sessions, connected Client Applications and the Triad Account over HTTP or as MCP tools.
+---
+
+The account API is the Protected Resource at `{{issuer}}/api/account`. Accounts, direct HTTP calls and MCP tools use the same operations and the same scope checks. Its [protected resource metadata]({{issuer}}/.well-known/oauth-protected-resource/api/account) names the issuer and the supported scopes.
+
+## Get a token
+
+Request the [account scope](/scopes#account-scopes) for each operation, with `resource={{issuer}}/api/account`. Send the access token in the `Authorization: Bearer` header. Browsers allow cross-origin calls only from the Accounts app, so call the API from a server, a command-line tool or an agent.
+
+## Operations
+
+| Operation       | Request                             | Scope             |
+| --------------- | ----------------------------------- | ----------------- |
+| `listSessions`  | `GET /api/account/sessions`         | `sessions:read`   |
+| `revokeSession` | `DELETE /api/account/sessions/{id}` | `sessions:revoke` |
+| `listApps`      | `GET /api/account/apps`             | `apps:read`       |
+| `revokeApp`     | `DELETE /api/account/apps/{id}`     | `apps:revoke`     |
+| `deleteAccount` | `DELETE /api/account`               | `account:delete`  |
+
+A `GET` returns JSON. A `DELETE` returns `204` with no body.
+
+```sh
+curl {{issuer}}/api/account/sessions -H "authorization: Bearer $TOKEN"
+```
+
+```json
+{
+  "sessions": [
+    {
+      "id": "whLaTUPIPgSxWK1NYOgMnMxgX6cqKK9C",
+      "createdAt": "2026-12-17T01:39:45.194Z",
+      "expiresAt": "2026-12-24T01:39:45.194Z",
+      "userAgent": null,
+      "ipAddress": null,
+      "current": false
+    }
+  ]
+}
+```
+
+`current` marks the Triad Session that issued the token. Triad stores no IP address or user agent, so those fields are always `null`. `listApps` returns `{ "apps": [{ "id", "name", "scopes" }] }`, where `id` is the client ID.
+
+`revokeSession` ends the Triad Session and deletes the tokens it issued. `revokeApp` removes the Consent of the client and deletes its tokens, Device Requests and wallet records. `deleteAccount` deletes the Triad Account and every record that belongs to it.
+
+The [OpenAPI document]({{issuer}}/api/account/openapi.json) describes these operations together with the Better Auth routes under `/api/auth`.
+
+## Errors
+
+| Status | `error` | Cause |
+| --- | --- | --- |
+| `401` | `invalid_token` | The token is missing, invalid or expired, its Triad Session ended, or the Consent of its client is gone. |
+| `403` | `insufficient_scope` | The token or the stored Consent lacks the scope named in `WWW-Authenticate`. |
+| `401` | `insufficient_user_authentication` | `deleteAccount` needs a sign-in from the last 5 minutes. |
+
+The `WWW-Authenticate` header of an `invalid_token` response links the protected resource metadata. For `insufficient_user_authentication`, sign in again and request a new token.
+
+## MCP tools
+
+The MCP server at `{{issuer}}/api/account/mcp` takes JSON-RPC 2.0 messages over `POST`. It supports `initialize`, `ping`, `tools/list` and `tools/call`, with protocol version `2025-06-18`. Each operation above is one tool with the same name. `revokeSession` and `revokeApp` take `{ "id": "..." }`, and the other tools take no arguments.
+
+```sh
+curl -X POST {{issuer}}/api/account/mcp \
+  -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"listSessions"}}'
+```
+
+Every MCP request needs a valid access token. `tools/list` returns all five tools. A tool call checks the scope like the HTTP operation and fails with the same status codes. A successful call returns the response body as text content, or `Deleted` for a `DELETE`. Tools that read are marked `readOnlyHint`, and tools that delete are marked `destructiveHint`.

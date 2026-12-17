@@ -1,0 +1,87 @@
+---
+title: Sign in
+description: Register a Client Application, run the authorization code flow with PKCE, and check the tokens.
+---
+
+A Client Application signs in an Account Holder with the authorization code flow and PKCE. Triad accepts only the `S256` challenge method.
+
+## Register the client
+
+A client without a Triad Session registers as a public client. It has no secret, and `token_endpoint_auth_method` is `none`. Pick one of two registration methods.
+
+### Client ID Metadata Document
+
+Publish a JSON document at an HTTPS URL on a public host, and use that URL as the client ID. The redirect URIs, `client_uri`, `logo_uri`, `tos_uri`, `policy_uri`, `jwks_uri` and post-logout redirect URIs must use the origin of the document. Triad fetches the document without following redirects and fetches it again after one hour.
+
+```json
+{
+  "client_id": "https://app.example.com/client.json",
+  "client_name": "Example",
+  "client_uri": "https://app.example.com/",
+  "redirect_uris": ["https://app.example.com/callback"],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "scope": "openid email"
+}
+```
+
+### Dynamic registration
+
+Send the client metadata to the registration endpoint. The response contains the `client_id` for every later step.
+
+```sh
+curl -X POST {{issuer}}/api/auth/oauth2/register \
+  -H 'content-type: application/json' \
+  -d '{"client_name":"Example","redirect_uris":["https://app.example.com/callback"],"token_endpoint_auth_method":"none"}'
+```
+
+## Send the Account Holder to Triad
+
+Generate a random PKCE verifier, its S256 challenge and a random `state`. Keep the verifier and the state until the callback. Then redirect the browser to the authorization endpoint:
+
+```text
+{{issuer}}/api/auth/oauth2/authorize
+  ?response_type=code
+  &client_id=https://app.example.com/client.json
+  &redirect_uri=https://app.example.com/callback
+  &scope=openid
+  &resource={{issuer}}/api/account
+  &state=...
+  &code_challenge=...
+  &code_challenge_method=S256
+```
+
+The `redirect_uri` must match a registered URI exactly. Every request names exactly one `resource`, and `{{issuer}}/api/account` is the only Protected Resource. Add only the [scopes](/scopes) the client needs.
+
+Triad signs the Account Holder in, offers account selection when the browser holds several Triad Sessions, and shows the consent screen unless an earlier Consent covers the request. The sign-in page offers only the Identity Sources that can disclose every requested claim. After approval, Triad redirects to the callback with `code` and `state`.
+
+## Exchange the code
+
+Compare the returned `state` with the stored value before the exchange. Then send the code with the original verifier:
+
+```sh
+curl -X POST {{issuer}}/api/auth/oauth2/token \
+  -d grant_type=authorization_code \
+  -d client_id=https://app.example.com/client.json \
+  -d redirect_uri=https://app.example.com/callback \
+  -d code=... \
+  -d code_verifier=... \
+  --data-urlencode resource={{issuer}}/api/account
+```
+
+The response contains `access_token`, `token_type`, `expires_in` and `scope`. A request with `openid` also returns an `id_token`. Both tokens expire after 5 minutes. Triad issues no refresh tokens, so run the authorization again when the client needs a new token.
+
+The issuer answers cross-origin browser requests only from its own Accounts app. Exchange the code and call the [Account API](/account-api) from a server, a command-line tool or an agent.
+
+## Check the tokens
+
+Triad signs both tokens with ES256. Check the ID token signature against the [signing keys]({{issuer}}/api/auth/jwks), then check these claims:
+
+| Claim | Expected value        |
+| ----- | --------------------- |
+| `iss` | `{{issuer}}/api/auth` |
+| `aud` | Your client ID        |
+| `exp` | A time in the future  |
+
+The ID token `sub` is the `pairwise_sub` for your client. The ID token and the UserInfo endpoint also carry the approved [claims](/scopes). The access token carries only `account_sub`, `pairwise_sub`, `provider_sub`, `client_id`, `scope`, the sign-in time in `triad_auth_time` and the Triad Session in `sid`. Its audience is the Protected Resource, plus the UserInfo endpoint when the request included `openid`.

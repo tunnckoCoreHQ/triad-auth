@@ -1,0 +1,44 @@
+---
+import Shell from "../../components/Shell.astro";
+
+export const prerender = true;
+---
+
+<Shell title="Authorize device | Triad" mode="product">
+  <section class="transaction shell narrow" aria-labelledby="device-title">
+    <div class="transaction-head">
+      <p>DEVICE AUTHORIZATION</p>
+      <h1 id="device-title">AUTHORIZE<br /><span>THIS REQUEST.</span></h1>
+      <p id="device-summary" class="lede" aria-live="polite">
+        Enter the code shown on your device. Review the client and its requested permissions before approving.
+      </p>
+    </div>
+    <form id="device-form" class="device-form" action="/api/auth/oauth2/authorize" method="get">
+      <label for="user-code">DEVICE CODE</label>
+      <input id="user-code" name="user_code" autocomplete="one-time-code" maxlength="9"
+        pattern="[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}" placeholder="ABCD-2345" required />
+      <button class="button primary" type="submit">REVIEW REQUEST</button>
+    </form>
+  </section>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const form = document.querySelector<HTMLFormElement>("#device-form")!;
+    const input = document.querySelector<HTMLInputElement>("#user-code")!;
+    const summary = document.querySelector<HTMLElement>("#device-summary")!;
+    const decision = params.get("status");
+    form.addEventListener("submit", () => {
+      input.value = input.value.replace("-", "").toUpperCase();
+    });
+    input.value = params.get("user_code") ?? "";
+    if (params.has("error") || params.has("error_description")) {
+      summary.textContent = "The request could not be completed. Check the code or request a new one.";
+    } else if (decision === "approved" || decision === "denied") {
+      form.hidden = true;
+      summary.textContent = decision === "approved"
+        ? "Device authorized. The client can now redeem its code for scoped OAuth tokens."
+        : "Request denied. The device cannot redeem this code.";
+    } else if (input.value && input.checkValidity()) {
+      form.requestSubmit();
+    }
+  </script>
+</Shell>

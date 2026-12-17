@@ -1,0 +1,63 @@
+---
+title: Device authorization
+description: Sign in from a command-line tool, a TV or an agent, and let the Account Holder approve in a browser.
+---
+
+A Client Device Request starts on a device without a usable browser. The Account Holder approves it in a browser with a matching User Code, and the device receives scoped OAuth tokens. The browser keeps its Triad Session. The device never receives it.
+
+## Register the client
+
+Register a public client for the device grant:
+
+```sh
+curl -X POST {{issuer}}/api/auth/oauth2/register \
+  -H 'content-type: application/json' \
+  -d '{"client_name":"Example CLI","grant_types":["urn:ietf:params:oauth:grant-type:device_code"],"token_endpoint_auth_method":"none"}'
+```
+
+## Request a Device Code
+
+```sh
+curl -X POST {{issuer}}/api/auth/device/code \
+  -d client_id=... \
+  -d 'scope=openid sessions:read' \
+  --data-urlencode resource={{issuer}}/api/account
+```
+
+```json
+{
+  "device_code": "FrI1xJVdm75IGmNmC15EepeL6wB6wqfHnUpgbDON",
+  "user_code": "MYPZLG3H",
+  "verification_uri": "{{issuer}}/device/verify",
+  "verification_uri_complete": "{{issuer}}/device/verify?user_code=MYPZLG3H",
+  "expires_in": 600,
+  "interval": 5
+}
+```
+
+Show `verification_uri` and `user_code`, or `verification_uri_complete` as a link or QR code. Keep `device_code` private. The codes expire after 10 minutes.
+
+## Approve in the browser
+
+The verification page asks for the User Code and sends the Account Holder through sign-in and consent. The consent screen shows the client, the requested scopes and the Protected Resource. The Account Holder approves or denies the request.
+
+## Poll for tokens
+
+Poll the token endpoint every `interval` seconds:
+
+```sh
+curl -X POST {{issuer}}/api/auth/oauth2/token \
+  -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+  -d device_code=... \
+  -d client_id=... \
+  --data-urlencode resource={{issuer}}/api/account
+```
+
+| `error`                 | Action                                                                 |
+| ----------------------- | ---------------------------------------------------------------------- |
+| `authorization_pending` | The Account Holder has not decided yet. Poll again after the interval. |
+| `slow_down`             | Add 5 seconds to the interval, then poll again.                        |
+| `access_denied`         | The Account Holder denied the request. Stop.                           |
+| `expired_token`         | The Device Code expired. Request a new one.                            |
+
+After approval, the response contains an access token and, with `openid`, an ID token. Both expire after 5 minutes, and Triad issues no refresh token. The tokens do not depend on the browser's Triad Session. Removing the client with `apps:revoke` in the [account API](/account-api) ends their access.

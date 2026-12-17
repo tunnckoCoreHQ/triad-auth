@@ -1,0 +1,45 @@
+---
+title: Overview
+description: Triad is an OAuth and OpenID Connect issuer that gives each account three explicit identifiers.
+---
+
+A Client Application sends a person or an agent to Triad to sign in. Triad returns scoped tokens and only the claims the Account Holder approved.
+
+## Endpoints
+
+The issuer is `{{issuer}}/api/auth`. Every path below starts at `{{issuer}}`. Read the [discovery document]({{issuer}}/api/auth/.well-known/openid-configuration) at runtime instead of hard-coding these paths.
+
+| Endpoint             | Path                                         |
+| -------------------- | -------------------------------------------- |
+| Discovery            | `/api/auth/.well-known/openid-configuration` |
+| Authorization        | `/api/auth/oauth2/authorize`                 |
+| Token                | `/api/auth/oauth2/token`                     |
+| Device authorization | `/api/auth/device/code`                      |
+| Client registration  | `/api/auth/oauth2/register`                  |
+| Signing keys         | `/api/auth/jwks`                             |
+| UserInfo             | `/api/auth/oauth2/userinfo`                  |
+| Account API          | `/api/account`                               |
+
+## Identifiers
+
+Every token names the Triad Account with three identifiers. Email and other profile data can change, so never use them as an account key.
+
+| Claim | Identifies |
+| --- | --- |
+| `pairwise_sub` | One Triad Account in one Client Application. Another client receives a different value. The ID token `sub` carries it. |
+| `account_sub` | One Triad Account in every client. The access token `sub` carries it. |
+| `provider_sub` | The Identity Source of the account, such as one GitHub user or one key. |
+
+Each Triad Account has exactly one Identity Source. A person who signs in with GitHub and then with a passkey gets two Triad Accounts, and Triad does not link them.
+
+## Identity Sources
+
+A Triad Account comes from Google, GitHub, Twitter, AgentID, an EVM wallet, a Solana wallet, a Bitcoin address, a passkey or a key. AgentID signs in AI agents by their AgentMail inbox. A [Key Identity Source](/key-source) lets an agent sign in with a key pair, without a browser.
+
+## Guides
+
+- [Sign in](/sign-in): register a client and run the authorization code flow with PKCE.
+- [Scopes and claims](/scopes): choose the claims and account operations a client requests.
+- [Device authorization](/device): sign in from a command-line tool or a device without a browser.
+- [Key Source](/key-source): sign in an agent with a key pair and approve requests without a browser.
+- [Account API and MCP](/account-api): list and end sessions, remove apps and delete the account.

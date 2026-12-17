@@ -1,0 +1,143 @@
+---
+title: Key Source
+description: An agent signs in with a key pair, rotates to a precommitted key, and approves OAuth requests without a browser.
+---
+
+A Key Identity Source anchors a Triad Account to a key pair, with no wallet, browser or person. Its Key Event Log names the current key. Each event also commits to the digest of the next key, so a stolen current key cannot rotate or deactivate the account. Triad has no recovery: losing both the current and the next key loses the account.
+
+## Keys
+
+Triad accepts these public keys as JWKs, with no private or extra members:
+
+| Algorithm | JWK members | Signature |
+| --- | --- | --- |
+| Ed25519 | `kty: "OKP"`, `crv: "Ed25519"`, `x` | Ed25519, 64 bytes |
+| P-256 | `kty: "EC"`, `crv: "P-256"`, `x`, `y` | ECDSA with SHA-256, 64 bytes `r` then `s` |
+| secp256k1 | `kty: "EC"`, `crv: "secp256k1"`, `x`, `y` | ECDSA over the SHA-256 digest, 64 bytes `r` then `s`, low `s` |
+| ML-DSA-44, ML-DSA-65, ML-DSA-87 | `kty: "AKP"`, `alg`, `pub` | ML-DSA |
+
+Encode every signature as base64url without padding.
+
+## Canonical documents
+
+Triad signs and hashes canonical JSON. Sort the members of each object by name, write each value with `JSON.stringify`, and write no whitespace. A public key inside an event follows the same rule. A digest is the lowercase hex SHA-256 of the canonical bytes.
+
+```js
+const canonical = (doc) =>
+  `{${Object.keys(doc)
+    .sort()
+    .map((name) => {
+      const value = doc[name];
+      return `${JSON.stringify(name)}:${typeof value === "object" ? canonical(value) : JSON.stringify(value)}`;
+    })
+    .join(",")}}`;
+const bytes = (doc) => new TextEncoder().encode(canonical(doc));
+const digest = async (doc) =>
+  Buffer.from(await crypto.subtle.digest("SHA-256", bytes(doc))).toString("hex");
+const sign = async (key, doc) =>
+  Buffer.from(await crypto.subtle.sign("Ed25519", key, bytes(doc))).toString("base64url");
+```
+
+## First sign-in
+
+The first sign-in creates the account. Generate the current key and the next key, and build the Inception Event. Its digest is the account ID, and it never changes.
+
+```js
+const issuer = "{{issuer}}";
+
+async function keyPair() {
+  const pair = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
+  const { kty, crv, x } = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  return { privateKey: pair.privateKey, publicKey: { kty, crv, x } };
+}
+
+const current = await keyPair();
+const next = await keyPair();
+const event = {
+  kind: "inception",
+  sequence: 0,
+  publicKey: current.publicKey,
+  nextKeyDigest: await digest(next.publicKey),
+};
+const accountId = await digest(event);
+
+const nonceResponse = await fetch(`${issuer}/api/auth/key-source/nonce`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: "{}",
+});
+const { nonce } = await nonceResponse.json();
+const message = {
+  kind: "key-sign-in",
+  domain: new URL(issuer).host,
+  nonce,
+  issuedAt: new Date().toISOString(),
+};
+
+const response = await fetch(`${issuer}/api/auth/key-source/sign-in`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    message,
+    signature: await sign(current.privateKey, { ...message, accountId }),
+    inception: { event, signature: await sign(current.privateKey, event) },
+  }),
+});
+const cookie = response.headers
+  .getSetCookie()
+  .map((value) => value.split(";")[0])
+  .join("; ");
+```
+
+The signed message includes the `accountId`, but the request body leaves it out of `message`. A nonce works once and expires after 5 minutes, and `issuedAt` must fall within those 5 minutes. The response contains `accountId` and sets the Triad Session cookie. Keep the cookie for later requests.
+
+Later sign-ins send `accountId` in place of `inception` and sign with the current key.
+
+## Rotate and deactivate
+
+A Rotation Event reveals the committed next key, makes it the current key and commits to a new next key. The revealed key signs it. Its `previousEventDigest` is the digest of the last event, which for the Inception Event is the account ID.
+
+```js
+const newNext = await keyPair();
+const rotation = {
+  kind: "rotation",
+  sequence: 1,
+  previousEventDigest: accountId,
+  publicKey: next.publicKey,
+  nextKeyDigest: await digest(newNext.publicKey),
+};
+await fetch(`${issuer}/api/auth/key-source/event`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    accountId,
+    event: rotation,
+    signature: await sign(next.privateKey, rotation),
+  }),
+});
+```
+
+A Deactivation Event has the same members without `nextKeyDigest`. It ends every Triad Session of the account in the same write. A deactivated account cannot sign in or accept more events, and deactivation cannot be undone.
+
+## Approve requests without a browser
+
+With the session cookie, an agent completes the consent step itself. Send `Origin` set to `{{issuer}}` on every POST that carries the cookie, or Triad answers `403`.
+
+1. Request the authorization URL from the [sign-in guide](/sign-in) with the cookie and without following redirects. To approve a [Device Request](/device) instead, request `{{issuer}}/api/auth/oauth2/authorize?user_code=...`.
+2. Triad answers with a redirect to `/consent?...`. Keep the query string after `?`. When an earlier Consent already covers the scopes, the redirect goes to the callback with the code instead, and the next step is not needed.
+3. Post the decision:
+
+```js
+const consent = await fetch(`${issuer}/api/auth/oauth2/consent`, {
+  method: "POST",
+  headers: { "content-type": "application/json", origin: issuer, cookie },
+  body: JSON.stringify({ accept: true, scope: "openid sessions:read", oauth_query: query }),
+});
+const { url } = await consent.json();
+```
+
+For the authorization code flow, `url` is the callback URL with `code` and `state`. Exchange the code as the sign-in guide shows. For a Device Request, the device receives its tokens at the next poll.
+
+## Delete the account
+
+Better Auth's own delete route refuses a Key Identity Source. Use `deleteAccount` in the [account API](/account-api) with an access token from a sign-in in the last 5 minutes. Sign in again with the current key, approve a request for `account:delete` and call the API with the new token.

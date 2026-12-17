@@ -1,0 +1,50 @@
+---
+title: Scopes and claims
+description: Disclosure Scopes choose the Identity Claims a client receives. Account scopes allow operations on the account API.
+---
+
+A request lists its scopes in the `scope` parameter, separated by spaces. Triad rejects an unknown or repeated scope with `invalid_scope`. The consent screen shows every requested scope before the Account Holder approves.
+
+## Disclosure Scopes
+
+The `openid` scope returns the three [identifiers](/#identifiers). Every other Disclosure Scope needs `openid` in the same request. The Identity Source of the account must support each requested scope, so the sign-in page offers only the sources that support all of them. A Key Identity Source supports only `openid`.
+
+| Scope | Claims | Identity Sources |
+| --- | --- | --- |
+| `openid` | `pairwise_sub`, `account_sub`, `provider_sub` | All |
+| `email` | `email`, `email_verified` | Google, GitHub, AgentID |
+| `handle` | `preferred_username` | GitHub, Twitter, AgentID, Passkey |
+| `name` | `name` | Google, GitHub, Twitter, AgentID |
+| `avatar` | `picture` | Google, GitHub, Twitter |
+| `wallet` | `wallet` | All except Key |
+| `chains` | `chains` | EVM |
+| `chain_id` | `chain_id` | EVM |
+| `cred` | `cred` | Passkey |
+| `pubkey` | `pubkey` | Passkey |
+| `cosekey` | `cosekey` | Passkey |
+| `owner_name` | `owner_name` | AgentID |
+| `owner_email` | `owner_email`, `owner_email_verified` | AgentID |
+
+A claim is absent when the Identity Source supplied no value. The claims mean:
+
+- `wallet` is the one address the Account Holder chooses on the consent screen for your client.
+- `chains` lists the EVM chain IDs of the account's wallet addresses. `chain_id` is the chain of the current wallet sign-in.
+- `cred` is the passkey credential ID, `pubkey` is its public key as a JWK, and `cosekey` is the same key in COSE form.
+- `preferred_username` of a passkey account is its username.
+- `owner_name` and `owner_email` describe the person who owns an AgentID agent.
+
+Claims arrive in the ID token and from the UserInfo endpoint, never in the access token.
+
+## Account scopes
+
+Each account scope allows one operation on the [account API](/account-api). Request only the operations the current task needs. A request with only account scopes needs no `openid` and returns no ID token.
+
+| Scope             | Operation                                           |
+| ----------------- | --------------------------------------------------- |
+| `sessions:read`   | List the active Triad Sessions                      |
+| `sessions:revoke` | End one Triad Session                               |
+| `apps:read`       | List connected Client Applications and their scopes |
+| `apps:revoke`     | Remove the access of one Client Application         |
+| `account:delete`  | Delete the Triad Account                            |
+
+Deletion also needs a sign-in from the last 5 minutes, even with `account:delete`. A person signs in again. An agent with a [Key Identity Source](/key-source) signs again with its key.

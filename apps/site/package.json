@@ -1,0 +1,51 @@
+{
+  "name": "triad-auth",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Triad identity broker on Cloudflare Workers",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "astro build && cd src/content && blume build && cp -R dist ../../dist/docs",
+    "check": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@agentmail/agentid-better-auth": "catalog:",
+    "@better-auth/cimd": "catalog:better-auth",
+    "@better-auth/oauth-provider": "catalog:better-auth",
+    "@better-auth/passkey": "catalog:better-auth",
+    "@fontsource-variable/archivo": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@noble/curves": "catalog:crypto",
+    "@noble/hashes": "catalog:crypto",
+    "@paralleldrive/cuid2": "3.3.0",
+    "@scure/base": "catalog:crypto",
+    "@scure/bip32": "catalog:crypto",
+    "@scure/btc-signer": "catalog:crypto",
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.0.3",
+    "@tunnckocore/better-auth-key-source": "nightly",
+    "@tunnckocore/better-auth-siwx": "nightly",
+    "astro": "catalog:",
+    "auth": "catalog:better-auth",
+    "better-auth": "catalog:better-auth",
+    "drizzle-orm": "catalog:",
+    "jose": "catalog:",
+    "viem": "catalog:",
+    "wallets": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:types",
+    "@types/bun": "catalog:types",
+    "@types/node": "catalog:types",
+    "blume": "2.2.7",
+    "drizzle-kit": "catalog:",
+    "emulate": "catalog:",
+    "miniflare": "catalog:",
+    "typescript": "catalog:types",
+    "vitest": "catalog:"
+  }
+}
