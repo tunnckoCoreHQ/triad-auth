@@ -89,6 +89,9 @@ jobs:
           AGENTID_CLIENT_ID: ${{ secrets.AGENTID_CLIENT_ID }}
           AGENTID_CLIENT_SECRET: ${{ secrets.AGENTID_CLIENT_SECRET }}
           OAUTH_PROXY_SECRET: ${{ secrets.OAUTH_PROXY_SECRET }}
+      # Cloudflare issues the certificates of a new preview a few minutes after the deploy.
+      - if: steps.preview.outputs.current == 'true'
+        run: curl -fsS -o /dev/null --retry 60 --retry-delay 10 --retry-all-errors "$VITE_AUTH_ORIGIN" -o /dev/null "$PUBLIC_ACCOUNTS_ORIGIN"
       - if: steps.preview.outputs.current == 'true'
         uses: ./.depot/actions/preview-comment
         with:

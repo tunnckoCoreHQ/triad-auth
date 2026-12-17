@@ -66,6 +66,12 @@ for (const pack of packs) {
     continue;
   }
 
+  // Detaching the Custom Domain already schedules the deletion of its certificate.
+  if (pack.status === "pending_deletion" || pack.status === "deleted") {
+    console.log(`Cloudflare is removing the certificate for ${hosts.join(", ")}`);
+    continue;
+  }
+
   await cloudflare(`${path}/${pack.id}`, "DELETE");
   console.log(`Removed preview certificate for ${hosts.join(", ")}`);
 }
