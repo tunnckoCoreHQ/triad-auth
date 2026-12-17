@@ -93,8 +93,19 @@ function withSecurityHeaders(response: Response, env: TriadEnv, pathname: string
 
 export function createWorker<Configuration>(services: WorkerServices<Configuration>) {
   let auth: TriadAuthService | undefined;
-  const getAuth = (env: TriadEnv) =>
-    (auth ??= services.createTriadAuth(env, services.createTriadConfiguration(env)));
+  // On Workers, a promise dies with the request that created it. Requests share an instance only
+  // after it has started, or one that ended early would leave the others waiting forever.
+  async function getAuth(env: TriadEnv): Promise<TriadAuthService> {
+    if (auth) {
+      return auth;
+    }
+
+    const created = services.createTriadAuth(env, services.createTriadConfiguration(env));
+    await created.$context;
+    auth ??= created;
+
+    return auth;
+  }
 
   return {
     async fetch(request, env, _context) {
@@ -123,10 +134,10 @@ export function createWorker<Configuration>(services: WorkerServices<Configurati
         return respond(new Response(null, { status: 204 }));
       }
       if (within(accountPath)) {
-        return respond(await handleAccountRequest(request, env, getAuth(env)));
+        return respond(await handleAccountRequest(request, env, await getAuth(env)));
       }
       if (within(WALLET_API_BASE_PATH)) {
-        return respond(await services.handleWalletBroker(request, env, getAuth(env)));
+        return respond(await services.handleWalletBroker(request, env, await getAuth(env)));
       }
       if (metadataPath) {
         return respond(
@@ -134,7 +145,9 @@ export function createWorker<Configuration>(services: WorkerServices<Configurati
         );
       }
       if (isAuthPath(url.pathname)) {
-        return respond(await getAuth(env).handler(request));
+        const { handler } = await getAuth(env);
+
+        return respond(await handler(request));
       }
       const resourceDocument = protectedResourceDocument(url, env);
 
