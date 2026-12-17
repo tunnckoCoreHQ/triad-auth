@@ -1,32 +1,7 @@
+import { type AuthenticationProvider, isSocialProvider } from "identity/sources";
 import { toHex } from "viem";
-import { WALLET_FAMILIES } from "wallets/profiles";
 
-export const SOCIAL_PROVIDERS = ["google", "github", "twitter", "agentid"] as const;
-
-export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
-
-export const WALLET_PROVIDERS = WALLET_FAMILIES;
-
-export type WalletProvider = (typeof WALLET_PROVIDERS)[number];
-const AUTHENTICATION_PROVIDERS = [
-  ...SOCIAL_PROVIDERS,
-  ...WALLET_PROVIDERS,
-  "passkey",
-  "key",
-] as const;
-export type AuthenticationProvider = (typeof AUTHENTICATION_PROVIDERS)[number];
-
-export function isAuthenticationProvider(value: unknown): value is AuthenticationProvider {
-  return AUTHENTICATION_PROVIDERS.some((provider) => provider === value);
-}
-
-export function isWalletProvider(value: unknown): value is WalletProvider {
-  return WALLET_PROVIDERS.some((provider) => provider === value);
-}
-
-export function isSocialProvider(value: unknown): value is SocialProvider {
-  return SOCIAL_PROVIDERS.some((provider) => provider === value);
-}
+export * from "identity/sources";
 
 // Social Provider and Passkey accounts may attach passkeys and wallets (ADR 0006, ADR 0009).
 export function canAttachCredentials(provider: unknown): boolean {

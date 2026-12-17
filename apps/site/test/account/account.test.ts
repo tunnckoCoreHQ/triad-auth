@@ -1,3 +1,4 @@
+import { ACCOUNT_SCOPES } from "identity/account-scopes";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { expect, it } from "vitest";
 
@@ -13,7 +14,6 @@ import {
   user,
 } from "../../src/better-auth/drizzle-schema";
 import type { TriadEnv } from "../../src/better-auth/env";
-import { ACCOUNT_SCOPES } from "../../src/better-auth/resources";
 import { createTestDatabase } from "../database";
 
 function createEnv(overrides: Partial<TriadEnv> = {}): TriadEnv {

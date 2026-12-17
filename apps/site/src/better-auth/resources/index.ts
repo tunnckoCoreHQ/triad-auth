@@ -7,8 +7,9 @@ import type {
 } from "@better-auth/oauth-provider";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { ACCOUNT_SCOPES } from "identity/account-scopes";
 
-import { base, isAccountsOnlyScope, operations } from "../../account/operations";
+import { base, isAccountsOnlyScope } from "../../account/operations";
 import { isRecord } from "../../utils";
 import { AUTH_BASE_PATH, accountsOrigin } from "../auth";
 import { DISCLOSURE_SCOPES, canonicalDisclosureScopes } from "../disclosures";
@@ -16,7 +17,6 @@ import { DISCLOSURE_SCOPES, canonicalDisclosureScopes } from "../disclosures";
 export const ACCESS_TOKEN_TTL_SECONDS = 5 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
-export const ACCOUNT_SCOPES = [...new Set(operations.map(({ scope }) => scope))];
 const RESOURCE_SCOPES = [...DISCLOSURE_SCOPES, ...ACCOUNT_SCOPES] as const;
 
 export type TriadScope = (typeof RESOURCE_SCOPES)[number];

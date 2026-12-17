@@ -1,4 +1,4 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { ClientOnly, HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
 import { createAgent, registerTools } from "@ui-sdk/react/agent";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect } from "react";
@@ -14,6 +14,8 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "referrer", content: "no-referrer" },
       { name: "theme-color", content: "oklch(0.08 0 0)" },
+      // Without a nonce, UI SDK adds its CSS as constructed style sheets, which the policy allows.
+      { property: "csp-nonce" },
       { title: "Accounts | Triad" },
     ],
     links: [
@@ -59,7 +61,9 @@ function Shell() {
           </a>
         </header>
         <main className="mx-auto grid w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
-          <Outlet />
+          <ClientOnly>
+            <Outlet />
+          </ClientOnly>
         </main>
         <footer className="border-rule text-muted mx-auto flex w-full max-w-5xl flex-wrap gap-x-5 gap-y-2 border-t px-4 py-5 text-sm sm:px-6">
           <a className="hover:text-signal" href={`${origin}/privacy`}>

@@ -11,6 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CallbackRouteImport } from './routes/callback'
+import { Route as ConsentRouteImport } from './routes/consent'
+import { Route as DeviceRouteImport } from './routes/device'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as WalletAuthorizeRouteImport } from './routes/wallet/authorize'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +26,86 @@ const CallbackRoute = CallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConsentRoute = ConsentRouteImport.update({
+  id: '/consent',
+  path: '/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeviceRoute = DeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WalletAuthorizeRoute = WalletAuthorizeRouteImport.update({
+  id: '/wallet/authorize',
+  path: '/wallet/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
+  '/consent': typeof ConsentRoute
+  '/device': typeof DeviceRoute
+  '/sign-in': typeof SignInRoute
+  '/wallet/authorize': typeof WalletAuthorizeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
+  '/consent': typeof ConsentRoute
+  '/device': typeof DeviceRoute
+  '/sign-in': typeof SignInRoute
+  '/wallet/authorize': typeof WalletAuthorizeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
+  '/consent': typeof ConsentRoute
+  '/device': typeof DeviceRoute
+  '/sign-in': typeof SignInRoute
+  '/wallet/authorize': typeof WalletAuthorizeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/callback'
+  fullPaths:
+    | '/'
+    | '/callback'
+    | '/consent'
+    | '/device'
+    | '/sign-in'
+    | '/wallet/authorize'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/callback'
-  id: '__root__' | '/' | '/callback'
+  to:
+    | '/'
+    | '/callback'
+    | '/consent'
+    | '/device'
+    | '/sign-in'
+    | '/wallet/authorize'
+  id:
+    | '__root__'
+    | '/'
+    | '/callback'
+    | '/consent'
+    | '/device'
+    | '/sign-in'
+    | '/wallet/authorize'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CallbackRoute: typeof CallbackRoute
+  ConsentRoute: typeof ConsentRoute
+  DeviceRoute: typeof DeviceRoute
+  SignInRoute: typeof SignInRoute
+  WalletAuthorizeRoute: typeof WalletAuthorizeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +124,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/consent': {
+      id: '/consent'
+      path: '/consent'
+      fullPath: '/consent'
+      preLoaderRoute: typeof ConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/device': {
+      id: '/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof DeviceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wallet/authorize': {
+      id: '/wallet/authorize'
+      path: '/wallet/authorize'
+      fullPath: '/wallet/authorize'
+      preLoaderRoute: typeof WalletAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CallbackRoute: CallbackRoute,
+  ConsentRoute: ConsentRoute,
+  DeviceRoute: DeviceRoute,
+  SignInRoute: SignInRoute,
+  WalletAuthorizeRoute: WalletAuthorizeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

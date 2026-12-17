@@ -1,0 +1,21 @@
+{
+  "name": "identity",
+  "private": true,
+  "description": "Identity Sources, Disclosure Scopes, account scopes and passkey usernames shared by the issuer and Accounts",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "wallets": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:types",
+    "typescript": "catalog:types"
+  }
+}

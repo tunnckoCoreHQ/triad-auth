@@ -2,6 +2,7 @@ import { oauthProvider } from "@better-auth/oauth-provider";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError } from "better-auth/api";
 import { jwt, multiSession } from "better-auth/plugins";
+import { ACCOUNT_SCOPES } from "identity/account-scopes";
 
 import { createClientAdmissionFragment } from "./admission";
 import { accountsOrigin, type TriadAuthConfiguration } from "./auth";
@@ -27,7 +28,7 @@ import {
 } from "./identity";
 import { createOAuthProxy } from "./oauth-proxy";
 import { createD1RateLimitStorage, RATE_LIMIT_WINDOW_SECONDS } from "./rate-limit";
-import { ACCOUNT_SCOPES, createTriadResourceFragment } from "./resources";
+import { createTriadResourceFragment } from "./resources";
 import { createTokenComposition, type TokenIdentityUser } from "./tokens";
 import { walletBrokerPlugin } from "./wallet";
 
