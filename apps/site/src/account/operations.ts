@@ -32,6 +32,7 @@ const passkeys = z.object({
     z.object({
       id,
       name: z.string().nullable(),
+      algorithm: z.string(),
       backedUp: z.boolean(),
       createdAt: z.iso.datetime().nullable(),
       role: z.enum(["identity", "attached"]),

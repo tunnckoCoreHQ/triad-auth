@@ -6,7 +6,7 @@ import { Input } from "@ui-sdk/react/input";
 import { KeyRound, LoaderCircle, WalletMinimal } from "lucide-react";
 import { useState } from "react";
 
-import { passkeyName, remove, type Passkey } from "../../account";
+import { passkeyKeyType, passkeyName, remove, type Passkey } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { EnableWallet } from "../../components/enable-wallet";
 import { PageTitle } from "../../components/page-title";
@@ -133,7 +133,7 @@ function PasskeyRow({
         )
       }
       badge={passkey.role === "identity" && <Badge>This account</Badge>}
-      detail={`Added ${formatDay(passkey.createdAt)}${passkey.backedUp ? "" : " · Not backed up"}`}
+      detail={`${passkeyKeyType(passkey)} · Added ${formatDay(passkey.createdAt)}${passkey.backedUp ? "" : " · Not backed up"}`}
     >
       {passkey.walletCapable && (
         <Button

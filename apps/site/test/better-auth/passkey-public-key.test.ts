@@ -4,11 +4,12 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalPasskeyPublicKey,
   isIdentityPasskey,
+  storedPasskeyAlgorithm,
   storedPasskeyCoseKey,
   storedPasskeyPublicJwk,
 } from "../../src/better-auth/identity/passkey-public-key";
 import { passkeyUpstreamId, providerSubject } from "../../src/better-auth/identity/subjects";
-import { base64UrlEncode } from "../../src/utils";
+import { base64UrlEncode, decodePublicJwk } from "../../src/utils";
 
 function storedPublicKey(publicKey: Uint8Array): string {
   return btoa(String.fromCharCode(...publicKey));
@@ -82,6 +83,45 @@ describe("Passkey identity detection", () => {
       x: base64UrlEncode(x),
       y: base64UrlEncode(y),
     });
+  });
+
+  it.each([
+    ["ML-DSA-44", cose.COSEALG.ML_DSA_44, 1312],
+    ["ML-DSA-65", cose.COSEALG.ML_DSA_65, 1952],
+    ["ML-DSA-87", cose.COSEALG.ML_DSA_87, 2592],
+  ] as const)("accepts an %s COSE public key", (name, algorithm, length) => {
+    const encode = (pub: Uint8Array) =>
+      isoCBOR.encode(
+        new Map<number, number | Uint8Array>([
+          [cose.COSEKEYS.pub, pub],
+          [cose.COSEKEYS.alg, algorithm],
+          [cose.COSEKEYS.kty, cose.COSEKTY.AKP],
+        ]),
+      );
+    const pub = new Uint8Array(length).fill(19);
+    const stored = storedPublicKey(encode(pub));
+
+    expect(storedPasskeyAlgorithm(stored)).toBe(name);
+    const jwk = { alg: name, kty: "AKP", pub: base64UrlEncode(pub) };
+    expect(storedPasskeyPublicJwk(stored)).toEqual(jwk);
+    expect(decodePublicJwk(jwk)).toEqual(jwk);
+    expect(canonicalPasskeyPublicKey(Uint8Array.from(encode(pub)))).toEqual(
+      Uint8Array.from(
+        isoCBOR.encode(
+          new Map<number, number | Uint8Array>([
+            [cose.COSEKEYS.kty, cose.COSEKTY.AKP],
+            [cose.COSEKEYS.alg, algorithm],
+            [cose.COSEKEYS.pub, pub],
+          ]),
+        ),
+      ),
+    );
+    expect(() => canonicalPasskeyPublicKey(Uint8Array.from(encode(pub.slice(1))))).toThrow(
+      "Passkey ML-DSA public key is invalid",
+    );
+    expect(() => decodePublicJwk({ ...jwk, pub: base64UrlEncode(pub.slice(1)) })).toThrow(
+      "invalid ML-DSA public JWK",
+    );
   });
 
   it.each([

@@ -20,7 +20,11 @@ import {
   walletRequest as walletRequestTable,
 } from "../drizzle-schema";
 import type { TriadEnv } from "../env";
-import { isIdentityPasskey, storedPasskeyPublicKeyBytes } from "../identity/passkey-public-key";
+import {
+  isIdentityPasskey,
+  storedPasskeyAlgorithm,
+  storedPasskeyPublicKeyBytes,
+} from "../identity/passkey-public-key";
 import {
   canAttachCredentials,
   isSocialProvider,
@@ -419,6 +423,7 @@ export async function listAccountPasskeys(env: TriadEnv, accountId: string) {
       return {
         id: passkey.id,
         name: passkey.name,
+        algorithm: storedPasskeyAlgorithm(passkey.publicKey),
         backedUp: passkey.backedUp,
         createdAt: passkey.createdAt,
         role: identity ? "identity" : "attached",

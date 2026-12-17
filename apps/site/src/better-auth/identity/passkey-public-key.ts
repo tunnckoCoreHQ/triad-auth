@@ -1,9 +1,38 @@
 import { cose, decodeCredentialPublicKey, isoCBOR } from "@simplewebauthn/server/helpers";
 
-import { base64UrlEncode, type PublicJwk } from "../../utils";
+import {
+  base64UrlEncode,
+  ML_DSA_KEY_BYTES,
+  type MlDsaAlgorithm,
+  type PublicJwk,
+} from "../../utils";
 import { passkeyUpstreamId, providerSubject } from "./subjects";
 
+// A new passkey uses the first entry that its authenticator supports. Quantum computers cannot break
+// ML-DSA. ES256 (P-256) is the fallback, and some TPMs have only RS256.
+export const PASSKEY_ALGORITHMS = [
+  cose.COSEALG.ML_DSA_65,
+  cose.COSEALG.ML_DSA_44,
+  cose.COSEALG.ML_DSA_87,
+  cose.COSEALG.ES256,
+  cose.COSEALG.EdDSA,
+  cose.COSEALG.RS256,
+];
+
+const ML_DSA_NAMES = new Map<cose.COSEALG, MlDsaAlgorithm>([
+  [cose.COSEALG.ML_DSA_44, "ML-DSA-44"],
+  [cose.COSEALG.ML_DSA_65, "ML-DSA-65"],
+  [cose.COSEALG.ML_DSA_87, "ML-DSA-87"],
+]);
+
 type PasskeyKeyMaterial =
+  | {
+      algorithm: cose.COSEALG;
+      keyType: cose.COSEKTY.AKP;
+      kind: "AKP";
+      name: MlDsaAlgorithm;
+      publicKey: Uint8Array;
+    }
   | {
       algorithm: cose.COSEALG;
       curve: cose.COSECRV.P256 | cose.COSECRV.P384 | cose.COSECRV.P521;
@@ -49,6 +78,16 @@ function passkeyKeyMaterial(credentialPublicKey: Uint8Array<ArrayBuffer>): Passk
   const algorithm = key.get(cose.COSEKEYS.alg);
   if (!cose.isCOSEKty(keyType) || !cose.isCOSEAlg(algorithm)) {
     throw new Error("Passkey public key type or algorithm is invalid");
+  }
+
+  if (cose.isCOSEPublicKeyAKP(key)) {
+    const name = ML_DSA_NAMES.get(algorithm);
+    const publicKey = key.get(cose.COSEKEYS.pub);
+    if (!name || publicKey?.length !== ML_DSA_KEY_BYTES[name]) {
+      throw new Error("Passkey ML-DSA public key is invalid");
+    }
+
+    return { algorithm, keyType: cose.COSEKTY.AKP, kind: "AKP", name, publicKey };
   }
 
   if (cose.isCOSEPublicKeyEC2(key)) {
@@ -121,6 +160,8 @@ export function canonicalPasskeyPublicKey(
   } else if (material.kind === "OKP") {
     canonical.set(cose.COSEKEYS.crv, material.curve);
     canonical.set(cose.COSEKEYS.x, material.x);
+  } else if (material.kind === "AKP") {
+    canonical.set(cose.COSEKEYS.pub, material.publicKey);
   } else {
     canonical.set(cose.COSEKEYS.n, material.modulus);
     canonical.set(cose.COSEKEYS.e, material.exponent);
@@ -142,6 +183,9 @@ export function passkeyPublicJwk(credentialPublicKey: Uint8Array<ArrayBuffer>): 
   if (material.kind === "OKP") {
     return { crv: "Ed25519", kty: "OKP", x: base64UrlEncode(material.x) };
   }
+  if (material.kind === "AKP") {
+    return { alg: material.name, kty: "AKP", pub: base64UrlEncode(material.publicKey) };
+  }
 
   return {
     e: base64UrlEncode(material.exponent),
@@ -152,6 +196,13 @@ export function passkeyPublicJwk(credentialPublicKey: Uint8Array<ArrayBuffer>): 
 
 export function storedPasskeyPublicJwk(publicKey: string): PublicJwk {
   return passkeyPublicJwk(storedPasskeyPublicKeyBytes(publicKey));
+}
+
+// The COSE name, such as "ES256" or "ML-DSA-65".
+export function storedPasskeyAlgorithm(publicKey: string): string {
+  const { algorithm } = passkeyKeyMaterial(storedPasskeyPublicKeyBytes(publicKey));
+
+  return cose.COSEALG[algorithm].replaceAll("_", "-");
 }
 
 export function storedPasskeyCoseKey(publicKey: string): string {

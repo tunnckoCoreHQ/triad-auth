@@ -207,8 +207,15 @@ function api(issuer: Issuer, token: string, method: string, path: string, body?:
   });
 }
 
+interface RegistrationOptions {
+  challenge: string;
+  rp: { id: string };
+  user: { id: string };
+  pubKeyCredParams: Array<{ alg: number }>;
+}
+
 interface PasskeyList {
-  passkeys: Array<{ id: string; walletCapable: boolean }>;
+  passkeys: Array<{ id: string; algorithm: string; walletCapable: boolean }>;
   attachable: boolean;
 }
 
@@ -218,7 +225,7 @@ it("refuses a passkey created on the issuer origin", async () => {
   const token = await issueToken(issuer, cookie);
   const started = await api(issuer, token, "POST", "/passkeys/options", { name: "Laptop" });
   const { options, state } = await started.json<{
-    options: { challenge: string; rp: { id: string }; user: { id: string } };
+    options: RegistrationOptions;
     state: string;
   }>();
 
@@ -234,21 +241,26 @@ it("refuses a passkey created on the issuer origin", async () => {
   });
 });
 
-it(
-  "attaches a passkey created on the Accounts origin, turns on its wallet, and removes it",
+it.each([
+  ["ES256", [-7]],
+  ["ML-DSA-44", [-7, -48]],
+  ["ML-DSA-65", [-7, -48, -49, -50]],
+  ["ML-DSA-87", [-7, -50]],
+])(
+  "attaches an %s passkey created on the Accounts origin, turns on its wallet, and removes it",
   { timeout: 15_000 },
-  async () => {
+  async (algorithm, algorithms) => {
     const issuer = await createIssuer();
     const { accountSub, cookie } = await googleAccount(issuer.env);
     const token = await issueToken(issuer, cookie);
-    const authenticator = createAuthenticator(ACCOUNTS);
+    const authenticator = createAuthenticator(ACCOUNTS, algorithms);
     const list = async () => (await api(issuer, token, "GET", "/passkeys")).json<PasskeyList>();
     await expect(list()).resolves.toEqual({ passkeys: [], attachable: true });
 
     const started = await api(issuer, token, "POST", "/passkeys/options", { name: "Laptop" });
     expect(started.status).toBe(200);
     const { options, state } = await started.json<{
-      options: { challenge: string; rp: { id: string }; user: { id: string } };
+      options: RegistrationOptions;
       state: string;
     }>();
     expect(options.rp.id).toBe("auth.example.com");
@@ -265,6 +277,7 @@ it(
       {
         id: expect.any(String),
         name: "Laptop",
+        algorithm,
         backedUp: false,
         createdAt: expect.any(String),
         role: "attached",
@@ -273,6 +286,24 @@ it(
       },
     ]);
     const passkeyId = passkeys[0]?.id ?? "";
+
+    const challenge = await issuer.fetch("/api/auth/passkey/generate-authenticate-options", {
+      headers: { origin: ACCOUNTS },
+    });
+    const signedIn = await issuer.fetch("/api/auth/passkey/verify-authentication", {
+      method: "POST",
+      headers: {
+        origin: ACCOUNTS,
+        "content-type": "application/json",
+        cookie: challenge.headers
+          .getSetCookie()
+          .map((value) => value.split(";", 1)[0])
+          .join("; "),
+      },
+      body: JSON.stringify({ response: authenticator.assert(await challenge.json()) }),
+    });
+    expect(signedIn.status).toBe(200);
+    await expect(signedIn.json()).resolves.toMatchObject({ session: { userId: accountSub } });
 
     const early = await api(issuer, token, "POST", `/wallets/passkeys/${passkeyId}/options`);
     expect(early.status).toBe(400);

@@ -22,12 +22,23 @@ export type Identity = { account_sub: string; provider_sub: string };
 export type Passkey = {
   id: string;
   name: string | null;
+  algorithm: string;
   backedUp: boolean;
   createdAt: string;
   role: "identity" | "attached";
   walletCapable: boolean;
   removable: boolean;
 };
+
+// The names that people know. ML-DSA has no other name.
+const KEY_TYPES: Record<string, string> = { ES256: "P-256", EdDSA: "Ed25519", RS256: "RSA" };
+
+export function passkeyKeyType({ algorithm }: Passkey): string {
+  return algorithm.startsWith("ML-DSA")
+    ? `${algorithm}, post-quantum`
+    : (KEY_TYPES[algorithm] ?? algorithm);
+}
+
 export function passkeyName({ name }: Passkey): string {
   return name?.trim() || "Unnamed passkey";
 }

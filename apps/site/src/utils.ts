@@ -8,7 +8,17 @@ export {
   uint32BigEndian,
 } from "wallets/utils";
 
+// The public key sizes of FIPS 204. The JWK form is RFC 9964.
+export const ML_DSA_KEY_BYTES = {
+  "ML-DSA-44": 1312,
+  "ML-DSA-65": 1952,
+  "ML-DSA-87": 2592,
+} as const;
+
+export type MlDsaAlgorithm = keyof typeof ML_DSA_KEY_BYTES;
+
 export type PublicJwk =
+  | { alg: MlDsaAlgorithm; kty: "AKP"; pub: string }
   | { crv: "P-256" | "P-384" | "P-521"; kty: "EC"; x: string; y: string }
   | { crv: "Ed25519"; kty: "OKP"; x: string }
   | { e: string; kty: "RSA"; n: string };
@@ -54,6 +64,10 @@ function publicJwkEcCurve(
   return undefined;
 }
 
+function isMlDsaAlgorithm(value: unknown): value is MlDsaAlgorithm {
+  return typeof value === "string" && Object.hasOwn(ML_DSA_KEY_BYTES, value);
+}
+
 export function decodePublicJwk(value: unknown): PublicJwk {
   if (!isRecord(value)) {
     throw new Error("Public key claim must contain a public JWK");
@@ -78,6 +92,17 @@ export function decodePublicJwk(value: unknown): PublicJwk {
     }
 
     return { crv: value.crv, kty: "OKP", x: value.x };
+  }
+
+  if (value.kty === "AKP") {
+    if (
+      !isMlDsaAlgorithm(value.alg) ||
+      !publicKeyParameter(value.pub, ML_DSA_KEY_BYTES[value.alg])
+    ) {
+      throw new Error("Public key claim contains an invalid ML-DSA public JWK");
+    }
+
+    return { alg: value.alg, kty: "AKP", pub: value.pub };
   }
 
   if (value.kty === "RSA") {
