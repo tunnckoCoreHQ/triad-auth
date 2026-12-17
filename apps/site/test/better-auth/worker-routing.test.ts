@@ -134,8 +134,7 @@ describe("Triad Worker routing", () => {
   it.each([
     ["/api/auth/oauth2/authorize", "unsafe-none"],
     ["/api/auth/callback/google", "unsafe-none"],
-    ["/consent", "unsafe-none"],
-    ["/consent/", "unsafe-none"],
+    ["/consent", "same-origin"],
     ["/me/", "same-origin"],
   ])("sets the route-specific opener policy for %s", async (pathname, expectedPolicy) => {
     const { services } = createServices();

@@ -1,15 +1,6 @@
-export const scope = [
-  "openid",
-  "sessions:read",
-  "sessions:revoke",
-  "apps:read",
-  "apps:revoke",
-  "passkeys:read",
-  "passkeys:write",
-  "wallets:read",
-  "wallets:write",
-  "account:delete",
-].join(" ");
+import { ACCOUNT_SCOPES } from "identity/account-scopes";
+
+export const scope = ["openid", ...ACCOUNT_SCOPES].join(" ");
 
 export function clientMetadata(origin: string) {
   return {

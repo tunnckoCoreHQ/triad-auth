@@ -26,11 +26,41 @@ export const prerender = true;
     </div>
   </section>
 
-  <section class="provider-band" aria-label="Supported identity providers">
-    <div class="shell provider-list">
-      <span>GOOGLE</span><span>GITHUB</span><span>TWITTER</span><span>AGENTID</span><span>EVM</span><span>SOLANA</span><span>BITCOIN</span><span>PASSKEY</span><span>KEY</span><span
-        >CODE + PKCE</span
-      ><span>DEVICE FLOW</span>
+  <section class="sources" aria-labelledby="sources-title">
+    <div class="shell">
+      <h2 id="sources-title">SIGN IN WITH WHAT YOU ALREADY HAVE.</h2>
+      <div class="source-groups">
+        <div>
+          <h3>AN ACCOUNT</h3>
+          <ul>
+            <li>Google</li>
+            <li>GitHub</li>
+            <li>Twitter</li>
+            <li>AgentID</li>
+          </ul>
+          <p>Apps never see the account's own ID or its tokens. AgentID is the account of an AI agent: its AgentMail inbox.</p>
+        </div>
+        <div>
+          <h3>A WALLET</h3>
+          <ul>
+            <li>EVM</li>
+            <li>Solana</li>
+            <li>Bitcoin</li>
+          </ul>
+          <p>Sign one message. It is not a transaction, so it costs nothing and moves nothing.</p>
+        </div>
+        <div>
+          <h3>A KEY</h3>
+          <ul>
+            <li>Passkey</li>
+            <li>Key pair</li>
+          </ul>
+          <p>
+            A passkey lives on your phone, laptop or security key. A key pair is one you generate yourself, for scripts, servers and agents. It needs no browser.
+            <a href="/docs/key-source">HOW KEY PAIRS WORK →</a>
+          </p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -142,7 +172,7 @@ export const prerender = true;
         Show a short code on the device. The Account Holder opens Triad in a browser and approves the requested
         scoped OAuth tokens for a registered client.
       </p>
-      <a class="text-link" href="/device/verify">OPEN DEVICE VERIFICATION →</a>
+      <a class="text-link" href={`${accountsOrigin}/device`}>OPEN DEVICE VERIFICATION →</a>
     </div>
   </section>
 </Shell>

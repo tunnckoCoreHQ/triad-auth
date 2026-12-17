@@ -1,7 +1,3 @@
-import type {
-  PublicKeyCredentialRequestOptionsJSON,
-  PublicKeyCredentialCreationOptionsJSON,
-} from "@simplewebauthn/browser";
 import { base64UrlDecode, base64UrlEncode, isRecord } from "wallets/utils";
 
 export {
@@ -22,54 +18,6 @@ export function getArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   copy.set(bytes);
 
   return copy.buffer;
-}
-
-export function decodeAuthenticationOptions(value: unknown): PublicKeyCredentialRequestOptionsJSON {
-  if (!isRecord(value) || typeof value.challenge !== "string") {
-    throw new Error("Triad returned invalid passkey authentication options.");
-  }
-
-  return { ...value, challenge: value.challenge };
-}
-
-export function decodeRegistrationOptions(value: unknown): PublicKeyCredentialCreationOptionsJSON {
-  if (
-    !isRecord(value) ||
-    typeof value.challenge !== "string" ||
-    !isRecord(value.rp) ||
-    typeof value.rp.name !== "string" ||
-    !isRecord(value.user) ||
-    typeof value.user.id !== "string" ||
-    typeof value.user.name !== "string" ||
-    typeof value.user.displayName !== "string" ||
-    !Array.isArray(value.pubKeyCredParams)
-  ) {
-    throw new Error("Triad returned invalid passkey registration options.");
-  }
-
-  const pubKeyCredParams = value.pubKeyCredParams.map((parameter) => {
-    if (
-      !isRecord(parameter) ||
-      parameter.type !== "public-key" ||
-      typeof parameter.alg !== "number"
-    ) {
-      throw new Error("Triad returned invalid passkey registration options.");
-    }
-    return { type: "public-key" as const, alg: parameter.alg };
-  });
-
-  return {
-    ...value,
-    challenge: value.challenge,
-    rp: { ...value.rp, name: value.rp.name },
-    user: {
-      ...value.user,
-      id: value.user.id,
-      name: value.user.name,
-      displayName: value.user.displayName,
-    },
-    pubKeyCredParams,
-  };
 }
 
 function publicKeyParameter(value: unknown, expectedBytes?: number): value is string {
@@ -160,58 +108,4 @@ export function hexEncode(bytes: ArrayBuffer | Uint8Array): string {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
 
   return Array.from(view, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-export function responseError(body: unknown, fallback: string): Error {
-  if (!isRecord(body)) {
-    return new Error(fallback);
-  }
-
-  const message = body.error_description ?? body.message ?? body.error;
-
-  return new Error(typeof message === "string" ? message : fallback);
-}
-
-export async function jsonResponse<Value>(
-  response: Response,
-  fallback: string,
-  decode: (value: unknown) => Value,
-): Promise<Value> {
-  const body: unknown = await response.json().catch(() => undefined);
-  if (!response.ok || body === undefined) {
-    throw responseError(body, fallback);
-  }
-
-  try {
-    return decode(body);
-  } catch (reason) {
-    throw reason instanceof Error ? reason : new Error(fallback);
-  }
-}
-
-export function isoDate(value: string | number | null | undefined, fallback: string): string {
-  if (value === null || value === undefined) {
-    return fallback;
-  }
-
-  const milliseconds = typeof value === "number" && value < 10_000_000_000 ? value * 1_000 : value;
-  const date = new Date(milliseconds);
-
-  return Number.isNaN(date.getTime()) ? fallback : date.toISOString().slice(0, 10);
-}
-
-export function decodeNothing(_value: unknown): undefined {
-  return undefined;
-}
-
-export function decodeOptionalString(
-  value: unknown,
-  property: string,
-  message: string,
-): Record<string, string | undefined> {
-  if (!isRecord(value) || (value[property] !== undefined && typeof value[property] !== "string")) {
-    throw new Error(message);
-  }
-
-  return { [property]: typeof value[property] === "string" ? value[property] : undefined };
 }

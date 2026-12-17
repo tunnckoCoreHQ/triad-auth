@@ -9,32 +9,21 @@ The account API is the Protected Resource at `{{issuer}}/api/account`. Accounts,
 
 Request the [account scope](/scopes#account-scopes) for each operation, with `resource={{issuer}}/api/account`. Send the access token in the `Authorization: Bearer` header. Browsers allow cross-origin calls only from the Accounts app, so call the API from a server, a command-line tool or an agent.
 
-## Operations
+## What you can do
 
-| Operation                       | Request                              | Scope             |
-| ------------------------------- | ------------------------------------ | ----------------- |
-| `listSessions`                  | `GET /sessions`                      | `sessions:read`   |
-| `revokeSession`                 | `DELETE /sessions/{id}`              | `sessions:revoke` |
-| `listApps`                      | `GET /apps`                          | `apps:read`       |
-| `revokeApp`                     | `DELETE /apps/{id}`                  | `apps:revoke`     |
-| `listPasskeys`                  | `GET /passkeys`                      | `passkeys:read`   |
-| `createPasskeyOptions`          | `POST /passkeys/options`             | `passkeys:write`  |
-| `attachPasskey`                 | `POST /passkeys`                     | `passkeys:write`  |
-| `removePasskey`                 | `DELETE /passkeys/{id}`              | `passkeys:write`  |
-| `createWalletCapabilityOptions` | `POST /passkeys/{id}/wallet/options` | `passkeys:write`  |
-| `enableWalletCapability`        | `POST /passkeys/{id}/wallet`         | `passkeys:write`  |
-| `listWallets`                   | `GET /wallets`                       | `wallets:read`    |
-| `createWalletNonce`             | `POST /wallets/nonce`                | `wallets:write`   |
-| `attachWallet`                  | `POST /wallets`                      | `wallets:write`   |
-| `removeWallet`                  | `DELETE /wallets/{id}`               | `wallets:write`   |
-| `shareWallet`                   | `PUT /wallets/shared/{app}`          | `wallets:write`   |
-| `deleteAccount`                 | `DELETE /`                           | `account:delete`  |
+| With           | You can                                                           |
+| -------------- | ----------------------------------------------------------------- |
+| Sessions       | List the active Triad Sessions and end any of them                |
+| Connected apps | List the apps with access, their scopes, and remove one           |
+| Passkeys       | List, attach and remove passkeys, and enable a wallet on one      |
+| Wallets        | List, attach and remove wallets, and choose the one each app sees |
+| The account    | Delete it with everything that belongs to it                      |
 
-Each path is relative to `{{issuer}}/api/account`. `deleteAccount` uses that URL itself.
+Each one has its own [scope](/scopes#account-scopes). The [OpenAPI document]({{issuer}}/api/account/openapi.json) has every path, request and response.
 
 Triad grants `passkeys:write` and `wallets:write` only to its own Accounts app. Every other client gets `invalid_scope`, because a passkey or wallet attached to an account can sign in to it.
 
-A `GET` returns JSON. A `DELETE` or `PUT` returns `204` with no body. The OpenAPI document gives the request and response of each `POST`.
+A `GET` returns JSON. A `DELETE` or `PUT` returns `204` with no body.
 
 ```sh
 curl {{issuer}}/api/account/sessions -H "authorization: Bearer $TOKEN"
@@ -61,8 +50,6 @@ curl {{issuer}}/api/account/sessions -H "authorization: Bearer $TOKEN"
 
 `revokeSession` ends the Triad Session and deletes the tokens it issued. `revokeApp` removes the Consent of the client and deletes its tokens, Device Requests and wallet records. `deleteAccount` deletes the Triad Account and every record that belongs to it.
 
-The [OpenAPI document]({{issuer}}/api/account/openapi.json) describes these operations together with the Better Auth routes under `/api/auth`.
-
 ## Errors
 
 | Status | `error` | Cause |
@@ -75,7 +62,7 @@ The `WWW-Authenticate` header of an `invalid_token` response links the protected
 
 ## MCP tools
 
-The MCP server at `{{issuer}}/api/account/mcp` takes JSON-RPC 2.0 messages over `POST`. It supports `initialize`, `ping`, `tools/list` and `tools/call`, with protocol version `2025-06-18`. Each operation above is one tool with the same name. A tool takes the path parameters and the body fields of its operation as arguments, so `revokeSession` takes `{ "id": "..." }`.
+The MCP server at `{{issuer}}/api/account/mcp` takes JSON-RPC 2.0 messages over `POST`. It supports `initialize`, `ping`, `tools/list` and `tools/call`, with protocol version `2025-06-18`. Each operation in the OpenAPI document is one tool with the same name. A tool takes the path parameters and the body fields of its operation as arguments, so `revokeSession` takes `{ "id": "..." }`.
 
 ```sh
 curl -X POST {{issuer}}/api/account/mcp \

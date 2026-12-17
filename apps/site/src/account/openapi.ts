@@ -4,8 +4,8 @@ import { z } from "zod";
 import { AUTH_BASE_PATH, createTriadAuth } from "../better-auth/auth";
 import { createTriadConfiguration } from "../better-auth/configuration";
 import type { TriadEnv } from "../better-auth/env";
-import { accountPermissions } from "../scripts/account-permissions";
 import { base, type Operation, operations, pathParameters } from "./operations";
+import { accountPermissions } from "./permissions";
 
 const STATUS_DESCRIPTIONS = { 200: "OK", 201: "Created", 204: "No Content" } as const;
 

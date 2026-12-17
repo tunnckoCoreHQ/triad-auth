@@ -2,9 +2,10 @@ import { oauthProvider } from "@better-auth/oauth-provider";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError } from "better-auth/api";
 import { jwt, multiSession } from "better-auth/plugins";
+import { ACCOUNT_SCOPES } from "identity/account-scopes";
 
 import { createClientAdmissionFragment } from "./admission";
-import type { TriadAuthConfiguration } from "./auth";
+import { accountsOrigin, type TriadAuthConfiguration } from "./auth";
 import { triadDatabase } from "./database";
 import { createTriadDeviceAuthorization } from "./device";
 import {
@@ -27,7 +28,7 @@ import {
 } from "./identity";
 import { createOAuthProxy } from "./oauth-proxy";
 import { createD1RateLimitStorage, RATE_LIMIT_WINDOW_SECONDS } from "./rate-limit";
-import { ACCOUNT_SCOPES, createTriadResourceFragment } from "./resources";
+import { createTriadResourceFragment } from "./resources";
 import { createTokenComposition, type TokenIdentityUser } from "./tokens";
 import { walletBrokerPlugin } from "./wallet";
 
@@ -88,10 +89,11 @@ export function createTriadConfiguration(env: TriadEnv) {
   });
   const { extensions: admissionExtensions, ...admissionOptions } = admissionFragment.oauthProvider;
   const { extensions: tokenExtensions, ...tokenOptions } = tokenComposition.oauthProviderOptions;
+  const accounts = accountsOrigin(env.AUTH_ORIGIN);
   const plugins = preservePluginTuple([
     ...resourceFragment.betterAuthPlugins,
     ...admissionFragment.betterAuthPlugins,
-    createTriadDeviceAuthorization(),
+    createTriadDeviceAuthorization(accounts),
     createWalletAuthentication(env),
     createKeySourceAuthentication(env),
     createAgentIdAuthentication(env),
@@ -102,14 +104,14 @@ export function createTriadConfiguration(env: TriadEnv) {
     oauthProvider({
       ...tokenOptions,
       ...admissionOptions,
-      consentPage: "/consent",
-      loginPage: "/sign-in",
+      consentPage: `${accounts}/consent`,
+      loginPage: `${accounts}/sign-in`,
       selectAccount: {
-        page: "/sign-in",
+        page: `${accounts}/sign-in`,
         shouldRedirect: ({ headers, session }) => hasOtherDeviceSession(headers, session.token),
       },
       postLogin: {
-        page: "/sign-in",
+        page: `${accounts}/sign-in`,
         shouldRedirect: ({ user, scopes }) => {
           validateProviderAuthorization(user, scopes);
 

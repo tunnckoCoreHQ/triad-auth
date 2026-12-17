@@ -203,7 +203,7 @@ describe("Triad multi-session", () => {
     );
 
     expect(configuration.plugins.map((plugin) => plugin.id)).toContain("multi-session");
-    expect(provider?.options.selectAccount?.page).toBe("/sign-in");
+    expect(provider?.options.selectAccount?.page).toBe("https://app.auth.example.com/sign-in");
   });
 
   it("asks for account selection only when another account is signed in", () => {
@@ -303,7 +303,7 @@ describe("Triad multi-session", () => {
     const cookie = await browserCookies(google.token, [google.token, twitter.token]);
     const chooser = await auth.handler(authRequest(authorization, cookie));
     const chooserLocation = chooser.headers.get("location") ?? "";
-    expect(chooserLocation).toMatch(/^\/sign-in\?/);
+    expect(chooserLocation).toMatch(/^https:\/\/app\.auth\.example\.com\/sign-in\?/);
 
     await auth.handler(
       authRequest("/multi-session/set-active", cookie, { sessionToken: twitter.token }),
@@ -314,7 +314,7 @@ describe("Triad multi-session", () => {
         await browserCookies(twitter.token, [google.token, twitter.token]),
         {
           selected: true,
-          oauth_query: chooserLocation.slice("/sign-in?".length),
+          oauth_query: chooserLocation.slice("https://app.auth.example.com/sign-in?".length),
         },
       ),
     );

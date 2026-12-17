@@ -4,19 +4,13 @@ import { passkeyPrfResult, signWithPrfWallet, walletPrfExtension } from "wallets
 import type { WalletFamily } from "wallets/profiles";
 
 import { account } from "./auth";
-
-function cancelled(cause: unknown): never {
-  if (cause instanceof Error && cause.name === "NotAllowedError") {
-    throw new Error("The passkey prompt was closed or timed out. Try again.");
-  }
-  throw cause;
-}
+import { passkeyCancelled } from "./utils";
 
 export async function attachPasskey(name: string) {
   const { options, state } = await account("/passkeys/options", "POST", { name }).then((response) =>
     response.json(),
   );
-  const response = await startRegistration({ optionsJSON: options }).catch(cancelled);
+  const response = await startRegistration({ optionsJSON: options }).catch(passkeyCancelled);
 
   await account("/passkeys", "POST", { name, response, state });
 }
@@ -26,7 +20,7 @@ export async function enablePasskeyWallet(id: string) {
   const capability = await account(`${path}/options`, "POST").then((response) => response.json());
   const assertion = await startAuthentication({
     optionsJSON: { ...capability.options, extensions: walletPrfExtension(capability.prf_salt) },
-  }).catch(cancelled);
+  }).catch(passkeyCancelled);
 
   let prfRoot: Uint8Array<ArrayBuffer>;
   try {

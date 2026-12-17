@@ -28,8 +28,8 @@ curl -X POST {{issuer}}/api/auth/device/code \
 {
   "device_code": "FrI1xJVdm75IGmNmC15EepeL6wB6wqfHnUpgbDON",
   "user_code": "MYPZLG3H",
-  "verification_uri": "{{issuer}}/device/verify",
-  "verification_uri_complete": "{{issuer}}/device/verify?user_code=MYPZLG3H",
+  "verification_uri": "{{accounts}}/device",
+  "verification_uri_complete": "{{accounts}}/device?user_code=MYPZLG3H",
   "expires_in": 600,
   "interval": 5
 }
@@ -39,7 +39,7 @@ Show `verification_uri` and `user_code`, or `verification_uri_complete` as a lin
 
 ## Approve in the browser
 
-The verification page asks for the User Code and sends the Account Holder through sign-in and consent. The consent screen shows the client, the requested scopes and the Protected Resource. The Account Holder approves or denies the request.
+Triad Accounts asks for the User Code at `{{accounts}}/device` and sends the Account Holder through sign-in and consent. The consent screen shows the client, the requested scopes and the Protected Resource. The Account Holder approves or denies the request.
 
 ## Poll for tokens
 

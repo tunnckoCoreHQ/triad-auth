@@ -1,0 +1,29 @@
+/* Blume stretches the layout to the screen edges. Cap it at the sidebar, text and table of contents, and center it. */
+@media (min-width: 64rem) {
+  body > .mx-auto.grid {
+    max-width: 78rem;
+  }
+
+  [data-blume-header],
+  [data-blume-footer] {
+    padding-inline: max(1.5rem, calc((100% - 78rem) / 2 + 1.5rem));
+  }
+}
+
+.prose {
+  color: oklch(0.86 0.005 110);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.blume-nav-link[aria-current="page"] {
+  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.prose h1,
+.prose h2,
+.prose h3 {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}

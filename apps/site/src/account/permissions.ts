@@ -1,4 +1,4 @@
-import type { AccountScope } from "../account/operations";
+import type { AccountScope } from "identity/account-scopes";
 
 export const accountPermissions = {
   "sessions:read": "List your signed-in sessions.",
@@ -13,7 +13,3 @@ export const accountPermissions = {
   "wallets:write":
     "Attach and remove wallets after a fresh sign-in, and pick the wallet each app sees.",
 } satisfies Record<AccountScope, string>;
-
-export function isAccountPermission(scope: string): scope is AccountScope {
-  return Object.hasOwn(accountPermissions, scope);
-}

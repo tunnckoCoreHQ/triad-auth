@@ -1,7 +1,7 @@
 import { createEmulator, type Emulator } from "emulate";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { createTriadAuth } from "../../src/better-auth/auth";
+import { accountsOrigin, createTriadAuth } from "../../src/better-auth/auth";
 import { createTriadConfiguration } from "../../src/better-auth/configuration";
 import { account, session, user } from "../../src/better-auth/drizzle-schema";
 import type { TriadEnv } from "../../src/better-auth/env";
@@ -10,8 +10,11 @@ import { createTestDatabase } from "../database";
 
 const NIGHTLY = "https://nightly.triad-auth.wgw.lol";
 const PREVIEW = "https://pr-123.nightly.triad-auth.wgw.lol";
+const PREVIEW_ACCOUNTS = "https://app.pr-123.nightly.triad-auth.wgw.lol";
 const PRODUCTION = "https://triad-auth.wgw.lol";
 const PROXY_SECRET = "oauth-proxy-secret-with-enough-entropy-1234567890";
+// Provider callbacks and the proxy handoff are top-level browser navigations.
+const NAVIGATION = { "sec-fetch-mode": "navigate" };
 
 let google: Emulator;
 
@@ -88,20 +91,46 @@ function cookies(response: Response): string {
     .join("; ");
 }
 
-async function startGoogle(auth: { handler(request: Request): Promise<Response> }, origin: string) {
-  const response = await auth.handler(
+type Issuer = Awaited<ReturnType<typeof createIssuer>>;
+
+// The Accounts screen starts provider sign-in on the issuer from its own origin.
+async function startGoogle(issuer: Issuer, body: Record<string, string>) {
+  const origin = issuer.env.AUTH_ORIGIN;
+  const response = await issuer.auth.handler(
     new Request(`${origin}/api/auth/sign-in/social`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin },
-      body: JSON.stringify({
-        provider: "google",
-        callbackURL: `https://app.${new URL(origin).host}/`,
-      }),
+      headers: { "content-type": "application/json", origin: accountsOrigin(origin) },
+      body: JSON.stringify({ provider: "google", ...body }),
     }),
   );
   const { url } = await response.json<{ url: string }>();
 
   return { response, authorization: new URL(url) };
+}
+
+// Ada approves at the emulated Google, and nightly receives the provider callback.
+async function approveThroughNightly(nightly: Issuer, authorization: URL) {
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+
+    return realFetch(new Request(emulated(request.url), request));
+  });
+  const provider = new URL(emulated(authorization.href));
+  await realFetch(provider);
+  const approval = await realFetch(new URL("/o/oauth2/v2/auth/callback", provider), {
+    method: "POST",
+    body: new URLSearchParams({
+      ...Object.fromEntries(provider.searchParams),
+      email: "ada@example.com",
+    }),
+    redirect: "manual",
+  });
+  const callback = await nightly.auth.handler(
+    new Request(approval.headers.get("location") ?? "", { headers: NAVIGATION }),
+  );
+
+  return new URL(callback.headers.get("location") ?? "");
 }
 
 describe("social callbacks through the nightly OAuth proxy", () => {
@@ -113,41 +142,20 @@ describe("social callbacks through the nightly OAuth proxy", () => {
       ENCRYPTION_SECRETS:
         '{"active":"v1","secrets":{"v1":"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"}}',
     });
-    const realFetch = globalThis.fetch;
-    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = new Request(input, init);
 
-      return realFetch(new Request(emulated(request.url), request));
-    });
-
-    const start = await startGoogle(preview.auth, PREVIEW);
+    const start = await startGoogle(preview, { callbackURL: `${PREVIEW_ACCOUNTS}/` });
     expect(start.authorization.searchParams.get("redirect_uri")).toBe(
       `${NIGHTLY}/api/auth/callback/google`,
     );
-    const provider = new URL(emulated(start.authorization.href));
-    await realFetch(provider);
-    const approval = await realFetch(new URL("/o/oauth2/v2/auth/callback", provider), {
-      method: "POST",
-      body: new URLSearchParams({
-        ...Object.fromEntries(provider.searchParams),
-        email: "ada@example.com",
-      }),
-      redirect: "manual",
-    });
-    const nightlyCallback = await nightly.auth.handler(
-      new Request(approval.headers.get("location") ?? ""),
-    );
-    const handoff = new URL(nightlyCallback.headers.get("location") ?? "");
+    const handoff = await approveThroughNightly(nightly, start.authorization);
     expect(handoff.origin + handoff.pathname).toBe(
       `${PREVIEW}/api/auth/callback/google/oauth-proxy`,
     );
 
     const completion = await preview.auth.handler(
-      new Request(handoff, { headers: { cookie: cookies(start.response) } }),
+      new Request(handoff, { headers: { ...NAVIGATION, cookie: cookies(start.response) } }),
     );
-    expect(completion.headers.get("location")).toBe(
-      "https://app.pr-123.nightly.triad-auth.wgw.lol/",
-    );
+    expect(completion.headers.get("location")).toBe(`${PREVIEW_ACCOUNTS}/`);
     const current = await preview.auth.handler(
       new Request(`${PREVIEW}/api/auth/get-session`, { headers: { cookie: cookies(completion) } }),
     );
@@ -169,12 +177,76 @@ describe("social callbacks through the nightly OAuth proxy", () => {
     await expect(nightly.database.select().from(session)).resolves.toEqual([]);
   });
 
+  it(
+    "continues the authorization at the Accounts consent screen after a proxied sign-in",
+    { timeout: 15_000 },
+    async () => {
+      const preview = await createIssuer(PREVIEW, { OAUTH_PROXY_SECRET: PROXY_SECRET });
+      const nightly = await createIssuer(NIGHTLY, { OAUTH_PROXY_SECRET: PROXY_SECRET });
+      const { adapter } = await preview.auth.$context;
+      await adapter.create({
+        model: "oauthClient",
+        data: {
+          clientId: "preview-tools",
+          redirectUris: ["https://tools.example.org/callback"],
+          scopes: ["openid"],
+          tokenEndpointAuthMethod: "none",
+          grantTypes: ["authorization_code"],
+          responseTypes: ["code"],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      });
+      const authorize = await preview.auth.handler(
+        new Request(
+          `${PREVIEW}/api/auth/oauth2/authorize?${new URLSearchParams({
+            response_type: "code",
+            client_id: "preview-tools",
+            redirect_uri: "https://tools.example.org/callback",
+            scope: "openid",
+            resource: `${PREVIEW}/api/account`,
+            state: "tools-state",
+            code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+            code_challenge_method: "S256",
+          })}`,
+        ),
+      );
+      const signInScreen = new URL(authorize.headers.get("location") ?? "");
+      expect(signInScreen.origin + signInScreen.pathname).toBe(`${PREVIEW_ACCOUNTS}/sign-in`);
+
+      const start = await startGoogle(preview, { oauth_query: signInScreen.search.slice(1) });
+      const handoff = await approveThroughNightly(nightly, start.authorization);
+      const completion = await preview.auth.handler(
+        new Request(handoff, { headers: { ...NAVIGATION, cookie: cookies(start.response) } }),
+      );
+
+      const consentScreen = new URL(completion.headers.get("location") ?? "");
+      expect(consentScreen.origin + consentScreen.pathname).toBe(`${PREVIEW_ACCOUNTS}/consent`);
+      expect(consentScreen.searchParams.get("client_id")).toBe("preview-tools");
+      const consent = await preview.auth.handler(
+        new Request(`${PREVIEW}/api/auth/oauth2/consent`, {
+          method: "POST",
+          headers: {
+            origin: PREVIEW_ACCOUNTS,
+            "content-type": "application/json",
+            cookie: cookies(completion),
+          },
+          body: JSON.stringify({ accept: true, oauth_query: consentScreen.search.slice(1) }),
+        }),
+      );
+      const callback = new URL((await consent.json<{ url: string }>()).url);
+      expect(callback.origin + callback.pathname).toBe("https://tools.example.org/callback");
+      expect(callback.searchParams.get("state")).toBe("tools-state");
+      expect(callback.searchParams.get("code")).toEqual(expect.any(String));
+    },
+  );
+
   it("sends nightly and production provider callbacks to their own issuer", async () => {
     const nightly = await createIssuer(NIGHTLY, { OAUTH_PROXY_SECRET: PROXY_SECRET });
     const production = await createIssuer(PRODUCTION);
 
-    const fromNightly = await startGoogle(nightly.auth, NIGHTLY);
-    const fromProduction = await startGoogle(production.auth, PRODUCTION);
+    const fromNightly = await startGoogle(nightly, {});
+    const fromProduction = await startGoogle(production, {});
 
     expect(fromNightly.authorization.searchParams.get("redirect_uri")).toBe(
       `${NIGHTLY}/api/auth/callback/google`,

@@ -37,7 +37,7 @@ function siwxRequest(path: string, body: string, cookie?: string): Request {
   return new Request(`https://auth.example.com/api/auth${path}`, {
     method: "POST",
     headers: {
-      origin: "https://auth.example.com",
+      origin: "https://app.auth.example.com",
       "content-type": "application/json",
       ...(cookie === undefined ? {} : { cookie }),
     },
@@ -63,7 +63,7 @@ async function signIn(
   {
     path = "/siwx/verify",
     cookie,
-    domain = "auth.example.com",
+    domain = "app.auth.example.com",
   }: { path?: string; cookie?: string; domain?: string } = {},
 ): Promise<Response> {
   const root = () => new Uint8Array(32).fill(seed);
@@ -261,13 +261,13 @@ async function walletAddressOf(profileId: WalletProfileId, seed: number): Promis
 }
 
 describe("Attached Wallets", () => {
-  it("signs in with the issuer host and attaches with the Accounts host only", async () => {
+  it("signs in and attaches with the Accounts host only", async () => {
     const { auth } = await createAuth();
     const google = await googleAccount(auth);
-    const accounts = { domain: "app.auth.example.com" };
+    const issuer = { domain: "auth.example.com" };
 
-    expect((await attach(auth, google.cookie, "evm", 41, "auth.example.com")).status).toBe(401);
-    expect((await signIn(auth, "evm", "evm", "1", 42, accounts)).status).toBe(401);
+    expect((await attach(auth, google.cookie, "evm", 41, issuer.domain)).status).toBe(401);
+    expect((await signIn(auth, "evm", "evm", "1", 42, issuer)).status).toBe(401);
     expect((await attach(auth, google.cookie, "evm", 41)).status).toBe(200);
     expect((await signIn(auth, "evm", "evm", "1", 41)).status).toBe(200);
   });

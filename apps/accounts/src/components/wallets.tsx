@@ -1,25 +1,17 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/react/select";
-import { Check, ChevronDown, LoaderCircle, WalletMinimal } from "lucide-react";
+import { LoaderCircle, WalletMinimal } from "lucide-react";
 import { useState } from "react";
 import { hasInjectedWallet } from "wallets/injected";
 import { WALLET_FAMILIES, WALLET_LABELS, WALLET_NAMES } from "wallets/profiles";
 
 import { remove, type Account, type SharedWallet, type Wallet } from "../auth";
 import { attachWallet, shareWallet } from "../credentials";
+import { disjunction } from "../utils";
+import { AddressSelect } from "./address-select";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Badge, Panel, Problem, Row, useAction } from "./panel";
 import { Button } from "./ui/button";
 
 type Props = Account["wallets"] & { reopen: string; refresh: () => Promise<void> };
-
-const disjunction = new Intl.ListFormat("en", { type: "disjunction" });
 
 export function Wallets({ wallets, attachable, shared, reopen, refresh }: Props) {
   const { pending, error, run } = useAction(refresh);
@@ -146,55 +138,24 @@ function SharedRow({
   return (
     <li className="grid min-w-0 gap-2 sm:grid-cols-[1fr_minmax(0,22rem)] sm:items-center">
       <span className="font-semibold">{app.name}</span>
-      <div
-        className="relative min-w-0"
-        data-agent-confirm={`Changes which wallet address ${app.name} sees`}
-      >
-        <Select
-          value={address}
-          disabled={Boolean(pending)}
-          onValueChange={(next) => {
-            if (!next || next === address) {
-              return;
+      <AddressSelect
+        label={`Wallet ${app.name} sees`}
+        confirm={`Changes which wallet address ${app.name} sees`}
+        addresses={addresses}
+        value={address}
+        pending={Boolean(pending)}
+        onChange={(next) => {
+          setAddress(next);
+          void run("share", async () => {
+            try {
+              await shareWallet(app.app, next);
+            } catch (cause) {
+              setAddress(app.address);
+              throw cause;
             }
-            setAddress(next);
-            void run("share", async () => {
-              try {
-                await shareWallet(app.app, next);
-              } catch (cause) {
-                setAddress(app.address);
-                throw cause;
-              }
-            });
-          }}
-        >
-          <SelectTrigger
-            aria-label={`Wallet ${app.name} sees`}
-            className="border-rule bg-ink hover:border-paper flex min-h-11 w-full min-w-0 items-center justify-between gap-2 border px-3 text-left font-mono text-sm"
-          >
-            <SelectValue className="truncate" />
-            {pending ? (
-              <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-            )}
-          </SelectTrigger>
-          <SelectContent className="border-rule bg-surface text-paper w-(--anchor-width) border p-1">
-            {addresses.map((option) => (
-              <SelectItem
-                key={option}
-                value={option}
-                className="data-highlighted:bg-ink flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 font-mono text-sm"
-              >
-                <span className="truncate">{option}</span>
-                <SelectItemIndicator>
-                  <Check className="text-signal size-4" aria-hidden="true" />
-                </SelectItemIndicator>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+          });
+        }}
+      />
       <Problem error={error} returnTo="/#wallets" className="sm:col-span-2" />
     </li>
   );

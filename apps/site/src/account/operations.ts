@@ -1,3 +1,4 @@
+import type { AccountScope } from "identity/account-scopes";
 import { z } from "zod";
 
 export const base = "/api/account";
@@ -180,10 +181,9 @@ export const operations = [
     status: 204,
     input: z.object({ address: z.string().min(1) }),
   },
-] as const;
+] as const satisfies ReadonlyArray<Record<string, unknown> & { scope: AccountScope }>;
 
 export type Operation = (typeof operations)[number];
-export type AccountScope = Operation["scope"];
 
 // Only the stage's own Accounts client may hold these scopes.
 export const accountsOnlyScopes = [

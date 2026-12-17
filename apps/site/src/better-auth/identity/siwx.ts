@@ -94,7 +94,6 @@ async function isDerivedWallet(
 }
 
 export function createWalletAuthentication(env: TriadEnv) {
-  const origin = new URL(env.AUTH_ORIGIN);
   const options = {
     emailDomainName: "identity.invalid",
     link: true,
@@ -131,13 +130,8 @@ export function createWalletAuthentication(env: TriadEnv) {
       return { name: accountSub, provider, providerSub };
     },
   } satisfies Omit<Parameters<typeof siwx>[0], "domain">;
-  // Sign-in runs on the issuer, while Accounts runs the attachment ceremony on its own host.
-  const plugin = siwx({ ...options, domain: origin.host });
-  const attachment = siwx({ ...options, domain: new URL(accountsOrigin(origin.origin)).host });
-  const linkSiwxWallet = attachment.endpoints?.linkSiwxWallet;
-  if (!linkSiwxWallet) {
-    throw new Error("SIWX wallet attachment is unavailable");
-  }
+  // Accounts runs every SIWX ceremony, sign-in and attachment, on its own host.
+  const plugin = siwx({ ...options, domain: new URL(accountsOrigin(env.AUTH_ORIGIN)).host });
 
   return {
     ...plugin,
@@ -147,7 +141,6 @@ export function createWalletAuthentication(env: TriadEnv) {
     },
     endpoints: {
       ...plugin.endpoints,
-      linkSiwxWallet,
       getDisclosedWallet: createAuthEndpoint(
         "/siwx/wallet-disclosure",
         {

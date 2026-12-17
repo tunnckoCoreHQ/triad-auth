@@ -89,8 +89,8 @@ describe("Triad Better Auth integration configuration", () => {
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationRequirePKCE: true,
       grantTypes: ["authorization_code"],
-      consentPage: "/consent",
-      loginPage: "/sign-in",
+      consentPage: "https://app.auth.example.com/consent",
+      loginPage: "https://app.auth.example.com/sign-in",
       accessTokenExpiresIn: 300,
       refreshTokenExpiresIn: 2_592_000,
       scopes: [

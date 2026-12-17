@@ -165,7 +165,7 @@ export function createTriadAuthOptions<const Configuration extends TriadAuthConf
     disabledPaths: ["/device", "/device/approve", "/device/deny", "/device/token"],
     secret: env.BETTER_AUTH_SECRET,
     secrets: undefined,
-    trustedOrigins: [baseURL, accountsOrigin(baseURL)],
+    trustedOrigins: [accountsOrigin(baseURL)],
     emailAndPassword: { enabled: false },
     advanced: {
       ...permittedAdvanced,

@@ -124,20 +124,20 @@ describe("Triad protected-resource metadata routing", () => {
     "https://other.example.com/.well-known/oauth-protected-resource/api/account/",
     "https://auth.example.com/.well-known/oauth-protected-resource/api/account/?view=full",
     "https://auth.example.com/.well-known/oauth-protected-resource/unknown",
-  ])("does not intercept an unconfigured metadata URL %s", async (url) => {
+  ])("answers an unconfigured metadata URL %s with an error", async (url) => {
     const { services, spies } = createServices();
     const worker = createWorker(services);
     const request = new Request(url) as Parameters<typeof worker.fetch>[0];
 
     const response = await worker.fetch(request, createEnv(), context);
 
-    expect(await response.text()).toBe("assets");
-    expect(spies.fetchAssets).toHaveBeenCalledWith(request, expect.any(Object));
+    expect(response.status).toBe(404);
+    expect(spies.fetchAssets).not.toHaveBeenCalled();
     expect(spies.createTriadConfiguration).not.toHaveBeenCalled();
     expect(spies.createTriadAuth).not.toHaveBeenCalled();
   });
 
-  it("does not publish metadata for a local HTTP resource", async () => {
+  it("answers metadata for a local HTTP resource with an error", async () => {
     const { services, spies } = createServices();
     const worker = createWorker(services);
     const request = new Request(
@@ -150,8 +150,8 @@ describe("Triad protected-resource metadata routing", () => {
       context,
     );
 
-    expect(await response.text()).toBe("assets");
-    expect(spies.fetchAssets).toHaveBeenCalledOnce();
+    expect(response.status).toBe(404);
+    expect(spies.fetchAssets).not.toHaveBeenCalled();
   });
 
   it("keeps the exact Better Auth route on the auth handler", async () => {
@@ -194,24 +194,28 @@ describe("Triad protected-resource metadata routing", () => {
 
   it.each([
     "/api/account/sessions",
+    "/api/auth/sign-in/social",
     "/api/auth/oauth2/token",
-    "/api/auth/.well-known/openid-configuration",
-  ])("allows only stage Accounts CORS at %s", async (path) => {
+    "/api/wallet/inspect",
+    "/.well-known/oauth-protected-resource/api/account",
+  ])("allows credentialed CORS only from the stage's Accounts origin at %s", async (path) => {
     const { services, spies } = createServices();
     const worker = createWorker(services);
     for (const origin of ["https://app.auth.example.com", "https://app.other.example.com"]) {
       const request = new Request(createEnv().AUTH_ORIGIN + path, {
         method: "OPTIONS",
-        headers: { origin },
+        headers: { origin, "access-control-request-method": "POST" },
       }) as Parameters<typeof worker.fetch>[0];
       const response = await worker.fetch(request, createEnv(), context);
+      const allowed = origin === "https://app.auth.example.com";
       expect(response.status).toBe(204);
-      expect(response.headers.get("access-control-allow-origin")).toBe(
-        origin === "https://app.auth.example.com" ? origin : null,
+      expect(response.headers.get("access-control-allow-origin")).toBe(allowed ? origin : null);
+      expect(response.headers.get("access-control-allow-credentials")).toBe(
+        allowed ? "true" : null,
       );
-      expect(response.headers.has("access-control-allow-credentials")).toBe(false);
     }
     expect(spies.authHandler).not.toHaveBeenCalled();
+    expect(spies.handleWalletBroker).not.toHaveBeenCalled();
     expect(spies.fetchAssets).not.toHaveBeenCalled();
   });
 });

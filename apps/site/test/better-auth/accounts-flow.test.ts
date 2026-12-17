@@ -181,8 +181,8 @@ describe("Accounts sign-in through the issuer Worker", () => {
         { headers: { cookie } },
       );
       expect(authorization.status).toBe(302);
-      const consentPage = new URL(authorization.headers.get("location") ?? "", ISSUER);
-      expect(consentPage.pathname).toBe("/consent");
+      const consentPage = new URL(authorization.headers.get("location") ?? "");
+      expect(consentPage.origin + consentPage.pathname).toBe(`${ACCOUNTS}/consent`);
 
       const consent = await issuer.post(
         "/api/auth/oauth2/consent",
@@ -236,6 +236,21 @@ describe("Accounts sign-in through the issuer Worker", () => {
     },
   );
 
+  it("sends a holder without a Triad Session to the Accounts sign-in screen", async () => {
+    const issuer = await createIssuer();
+    const { challenge } = await pkce();
+
+    const authorization = await issuer.fetch(
+      authorizePath({ code_challenge: challenge, code_challenge_method: "S256" }),
+    );
+
+    expect(authorization.status).toBe(302);
+    const signIn = new URL(authorization.headers.get("location") ?? "");
+    expect(signIn.origin + signIn.pathname).toBe(`${ACCOUNTS}/sign-in`);
+    expect(signIn.searchParams.get("client_id")).toBe(CLIENT_ID);
+    expect(signIn.searchParams.get("sig")).toEqual(expect.any(String));
+  });
+
   it("refuses any Accounts callback except its own", async () => {
     const issuer = await createIssuer();
     const cookie = await signInWithKey(issuer);
@@ -269,24 +284,53 @@ describe("Accounts sign-in through the issuer Worker", () => {
     expect(location.searchParams.get("error")).toBe("invalid_request");
     expect(location.searchParams.has("code")).toBe(false);
   });
+});
 
-  it("answers the Accounts preflight and no other origin", async () => {
+describe("Accounts screens calling the issuer", () => {
+  it("reads the Triad Session from the Accounts origin with credentials", async () => {
     const issuer = await createIssuer();
-    const preflight = (origin: string) =>
-      issuer.fetch("/api/account", {
-        method: "OPTIONS",
-        headers: { origin, "access-control-request-method": "DELETE" },
-      });
+    const cookie = await signInWithKey(issuer);
 
-    const allowed = await preflight(ACCOUNTS);
-    const refused = await preflight("https://app.other.example.com");
+    const session = await issuer.fetch("/api/auth/get-session", {
+      headers: { origin: ACCOUNTS, cookie },
+    });
 
-    expect(allowed.status).toBe(204);
-    expect(allowed.headers.get("access-control-allow-origin")).toBe(ACCOUNTS);
-    expect(allowed.headers.get("access-control-allow-headers")).toMatch(/authorization/i);
-    expect(allowed.headers.get("access-control-allow-methods")).toContain("PUT");
-    expect(allowed.headers.get("access-control-allow-credentials")).toBeNull();
-    expect(refused.headers.get("access-control-allow-origin")).toBeNull();
+    expect(session.status).toBe(200);
+    expect(session.headers.get("access-control-allow-origin")).toBe(ACCOUNTS);
+    expect(session.headers.get("access-control-allow-credentials")).toBe("true");
+    await expect(session.json()).resolves.toMatchObject({ user: { provider: "key" } });
+  });
+
+  it.each([
+    [ACCOUNTS, 200],
+    ["https://app.other.example.com", 403],
+  ])("accepts a cookie-bearing action from %s with status %i", async (origin, status) => {
+    const issuer = await createIssuer();
+    const cookie = await signInWithKey(issuer);
+
+    const response = await issuer.fetch("/api/auth/sign-out", {
+      method: "POST",
+      headers: { origin, cookie, "content-type": "application/json" },
+      body: "{}",
+    });
+
+    expect(response.status).toBe(status);
+  });
+
+  it.each([
+    [ISSUER, "forbidden"],
+    [ACCOUNTS, "invalid_request"],
+  ])("checks the wallet broker origin %s first", async (origin, error) => {
+    const issuer = await createIssuer();
+    const cookie = await signInWithKey(issuer);
+
+    const response = await issuer.fetch("/api/wallet/inspect", {
+      method: "POST",
+      headers: { origin, cookie, "content-type": "application/json" },
+      body: "{}",
+    });
+
+    await expect(response.json()).resolves.toMatchObject({ error });
   });
 });
 
@@ -322,7 +366,7 @@ describe("device authorization through the issuer Worker", () => {
         user_code: string;
         verification_uri: string;
       }>();
-      expect(verification_uri).toBe(`${ISSUER}/device/verify`);
+      expect(verification_uri).toBe(`${ACCOUNTS}/device`);
       const redeem = () =>
         issuer.fetch(
           "/api/auth/oauth2/token",
@@ -338,8 +382,8 @@ describe("device authorization through the issuer Worker", () => {
         { headers: { cookie } },
       );
       expect(approval.status).toBe(302);
-      const consentPage = new URL(approval.headers.get("location") ?? "", ISSUER);
-      expect(consentPage.pathname).toBe("/consent");
+      const consentPage = new URL(approval.headers.get("location") ?? "");
+      expect(consentPage.origin + consentPage.pathname).toBe(`${ACCOUNTS}/consent`);
       const consent = await issuer.post(
         "/api/auth/oauth2/consent",
         { accept: true, oauth_query: consentPage.search.slice(1) },
@@ -347,7 +391,7 @@ describe("device authorization through the issuer Worker", () => {
       );
       expect(consent.status).toBe(200);
       const completion = new URL((await consent.json<{ url: string }>()).url);
-      expect(completion.origin + completion.pathname).toBe(`${ISSUER}/device/verify`);
+      expect(completion.origin + completion.pathname).toBe(`${ACCOUNTS}/device`);
       expect(completion.searchParams.get("status")).toBe("approved");
 
       vi.useFakeTimers({ toFake: ["Date"] });
