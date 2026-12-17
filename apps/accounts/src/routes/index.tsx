@@ -17,9 +17,9 @@ import {
   loadAccount,
   ReauthenticateError,
   remove,
+  leave,
   signedIn,
   signIn,
-  signOut,
   type Account,
   type App,
   type Session,
@@ -31,7 +31,7 @@ import { Badge, Panel, Row } from "../components/panel";
 import { Passkeys } from "../components/passkeys";
 import { Button } from "../components/ui/button";
 import { Wallets } from "../components/wallets";
-import { loadSessions, type DeviceSession } from "../device-sessions";
+import { forgetAccount, loadSessions, signOut, type DeviceSession } from "../device-sessions";
 import { formatDate } from "../utils";
 
 export const Route = createFileRoute("/")({ component: Accounts });
@@ -101,7 +101,7 @@ function Accounts() {
           <Button onClick={() => signIn().catch(fail)}>
             Sign in again <ArrowRight />
           </Button>
-          <Button variant="outline" onClick={signOut}>
+          <Button variant="outline" onClick={() => signOut().catch(fail)}>
             Sign out
           </Button>
         </Notice>
@@ -118,7 +118,7 @@ function Accounts() {
           >
             Try again
           </Button>
-          <Button variant="outline" onClick={signOut}>
+          <Button variant="outline" onClick={() => signOut().catch(fail)}>
             Sign out
           </Button>
         </Notice>
@@ -158,7 +158,7 @@ function Welcome({ fail }: { fail: Fail }) {
           See where you’re signed in, manage connected apps and control access to your Triad
           account.
         </p>
-        <Button className="w-full" onClick={() => signIn().catch(fail)}>
+        <Button className="w-full" onClick={() => signIn("select_account").catch(fail)}>
           Sign in with Triad <ArrowRight />
         </Button>
       </div>
@@ -220,7 +220,7 @@ function Dashboard({
       </div>
 
       <Panel icon={<UserRound />} title="Identity">
-        {session?.label && <AccountName session={session} />}
+        {session && <AccountName session={session} />}
         <dl className="grid gap-4 sm:gap-3">
           <Identifier term="Account ID" value={identity.account_sub} />
           <Identifier term="Provider ID" value={identity.provider_sub} />
@@ -229,12 +229,12 @@ function Dashboard({
         <p className="text-muted text-sm">
           Triad keeps each account separate and never links them.
         </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button onClick={() => signIn("select_account").catch(fail)}>Switch account</Button>
-          <Button variant="outline" onClick={() => signIn("login").catch(fail)}>
-            Add account
-          </Button>
-        </div>
+        <Button
+          className="sm:justify-self-start"
+          onClick={() => signIn("select_account").catch(fail)}
+        >
+          Switch or add account
+        </Button>
       </Panel>
 
       <Passkeys {...passkeys} reopen={reopen} refresh={refresh} />
@@ -275,12 +275,12 @@ function Dashboard({
         <ul className="grid gap-4">
           <Row>
             <div className="grid gap-1">
-              <h3 className="font-semibold">Sign out of Accounts</h3>
+              <h3 className="font-semibold">Sign out</h3>
               <p className="text-muted text-sm">
-                Clears access in this tab. Your Triad session stays active.
+                Signs this account out of Triad in this browser. Other accounts stay signed in.
               </p>
             </div>
-            <Button variant="outline" onClick={signOut}>
+            <Button variant="outline" onClick={() => signOut().catch(fail)}>
               Sign out
             </Button>
           </Row>
@@ -308,7 +308,7 @@ function Dashboard({
           pending="Deleting account"
           onConfirm={async () => {
             await deleteAccount();
-            signOut();
+            await forgetAccount();
           }}
         />
       </section>
@@ -370,7 +370,7 @@ function SessionRow({
         onConfirm={async () => {
           await remove("sessions", session.id);
           if (session.current) {
-            signOut();
+            await forgetAccount();
             return;
           }
           await refresh();
@@ -422,7 +422,7 @@ function AppRow({
         onConfirm={async () => {
           await remove("apps", app.id);
           if (self) {
-            signOut();
+            leave();
             return;
           }
           await refresh();

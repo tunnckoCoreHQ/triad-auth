@@ -135,7 +135,17 @@ export async function exchange() {
   location.replace(returnTo);
 }
 
-export function signOut() {
+// The account this tab has access to, also after the token expired.
+export function tokenAccount(): string | undefined {
+  const payload = sessionStorage.getItem(tokenKey)?.split(".")[1];
+  if (!payload) {
+    return undefined;
+  }
+
+  return JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))).account_sub;
+}
+
+export function leave() {
   sessionStorage.removeItem(tokenKey);
   location.replace("/");
 }

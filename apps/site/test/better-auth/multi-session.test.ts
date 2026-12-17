@@ -139,6 +139,25 @@ function activeSessionToken(response: Response): string | undefined {
   return value ? decodeURIComponent(value).split(".")[0] : undefined;
 }
 
+async function listAccounts(
+  auth: Awaited<ReturnType<typeof twoAccounts>>["auth"],
+  activeToken: string,
+  accountTokens: string[],
+) {
+  const response = await auth.handler(
+    authRequest(
+      "/multi-session/list-device-sessions",
+      await browserCookies(activeToken, accountTokens),
+    ),
+  );
+  const accounts: Array<{ user: { id: string } }> = await response.json();
+
+  return {
+    accounts: accounts.map((account) => account.user.id),
+    cookies: response.headers.getSetCookie(),
+  };
+}
+
 function authorizationPath(): string {
   const query = new URLSearchParams({
     response_type: "code",
@@ -325,6 +344,34 @@ describe("Triad multi-session", () => {
     expect(both.every((account) => !("encryptedData" in account.user))).toBe(true);
     expect((await list([google.token])).map((account) => account.user.label)).toEqual([
       "ada.byron",
+    ]);
+  });
+
+  it("drops the cookie of an account that is gone and keeps the others", async () => {
+    const { auth, database, google, twitter } = await twoAccounts();
+    await database.delete(user).where(eq(user.id, twitter.accountSub));
+
+    const { accounts, cookies } = await listAccounts(auth, google.token, [
+      google.token,
+      twitter.token,
+    ]);
+
+    expect(accounts).toEqual([google.accountSub]);
+    expect(cookies).toEqual([
+      expect.stringMatching(new RegExp(`_multi-${twitter.token.toLowerCase()}=;.*Max-Age=0`)),
+    ]);
+  });
+
+  it("lists the active account after many accounts are gone, and remembers it", async () => {
+    const { auth, google } = await twoAccounts();
+    const gone = Array.from({ length: 6 }, (_, index) => `gone-session-token-${index}`);
+
+    const { accounts, cookies } = await listAccounts(auth, google.token, gone);
+
+    expect(accounts).toEqual([google.accountSub]);
+    expect(cookies.filter((cookie) => cookie.includes("Max-Age=0"))).toHaveLength(gone.length);
+    expect(cookies.filter((cookie) => !cookie.includes("Max-Age=0"))).toEqual([
+      expect.stringContaining(`_multi-${google.token.toLowerCase()}=${google.token}.`),
     ]);
   });
 

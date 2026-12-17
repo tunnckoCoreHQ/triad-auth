@@ -1,5 +1,6 @@
 import { isAuthenticationProvider, IDENTITY_SOURCE_NAMES } from "identity/sources";
 
+import { leave, tokenAccount } from "./auth";
 import { isRecord, issuer } from "./issuer";
 
 export type DeviceSession = {
@@ -61,4 +62,31 @@ export async function activeSession(): Promise<DeviceSession | undefined> {
   const { activeAccountSub, sessions } = await loadSessions();
 
   return sessions?.find((session) => session.accountSub === activeAccountSub);
+}
+
+// Ends the Triad session of this account in this browser. Other accounts stay signed in.
+export async function signOut() {
+  const { activeAccountSub, sessions } = await loadSessions();
+  if (!sessions) {
+    throw new Error("Could not sign out. Try again.");
+  }
+
+  const account = tokenAccount();
+  const session = sessions.find(({ accountSub }) => accountSub === account);
+  if (session) {
+    const body = { sessionToken: session.token };
+    if (!activeAccountSub) {
+      await issuer("/api/auth/multi-session/set-active", "Could not sign out. Try again.", body);
+    }
+    await issuer("/api/auth/multi-session/revoke", "Could not sign out. Try again.", body);
+  }
+
+  leave();
+}
+
+// The session of this account is gone. Listing the sessions drops its cookie from this browser.
+export async function forgetAccount() {
+  await loadSessions().catch(() => undefined);
+
+  leave();
 }
