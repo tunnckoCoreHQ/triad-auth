@@ -107,7 +107,6 @@ function Review({
 }) {
   const { client, request, passkeys } = inspection;
   const [credential, setCredential] = useState(passkeys[0]?.id ?? "");
-  const [signing, setSigning] = useState(false);
   const step = useStep();
   const supported = browserSupportsWebAuthn();
   const busy = Boolean(step.pending);
@@ -124,21 +123,32 @@ function Review({
             {request.message}
           </pre>
         </div>
-        <dl className="grid gap-4 sm:gap-3">
-          <Entry term="Application">
-            {client.name} · <LongId value={client.id} label="client ID" />
-          </Entry>
-          <Entry term="Namespace">
-            {request.namespace} · {inspection.identitySource}
-          </Entry>
-          <Entry term="Namespace subject">
-            <LongId value={request.namespaceSubject} label="namespace subject" />
-          </Entry>
-          <Entry term="Wallet profile">{walletProfile(request.walletProfile).label}</Entry>
-          <Entry term="Account index">{request.accountIndex}</Entry>
-          {request.chainId !== undefined && <Entry term="Chain ID">{request.chainId}</Entry>}
-          <Entry term="Derivation path">{request.derivationPath}</Entry>
-        </dl>
+        <p>
+          <span className="font-semibold">{walletProfile(request.walletProfile).label} wallet</span>
+          <span className="text-muted">
+            {" "}
+            — number {request.accountIndex},{" "}
+            {request.namespace === "client"
+              ? `only for ${client.name}`
+              : "the one that all your apps share"}
+          </span>
+        </p>
+        <details className="text-sm">
+          <summary className="text-muted hover:text-paper cursor-pointer">Details</summary>
+          <dl className="mt-4 grid gap-4 sm:gap-3">
+            <Entry term="Client ID">
+              <LongId value={client.id} label="client ID" />
+            </Entry>
+            <Entry term="Namespace">
+              {request.namespace} · {inspection.identitySource}
+            </Entry>
+            <Entry term="Namespace subject">
+              <LongId value={request.namespaceSubject} label="namespace subject" />
+            </Entry>
+            {request.chainId !== undefined && <Entry term="Chain ID">{request.chainId}</Entry>}
+            <Entry term="Derivation path">{request.derivationPath}</Entry>
+          </dl>
+        </details>
       </section>
 
       <section className="border-rule bg-surface grid gap-4 border p-4 sm:p-6">
@@ -189,21 +199,12 @@ function Review({
         <Button
           disabled={busy || !credential || !supported}
           data-agent-confirm={`Signs ${client.name}'s message with a wallet derived from your passkey`}
-          onClick={() => {
-            setSigning(false);
-            return step.run("approve", () =>
-              authorizeWallet(body, request, credential, () => setSigning(true)),
-            );
-          }}
+          onClick={() => step.run("approve", () => authorizeWallet(body, request, credential))}
         >
           {step.pending === "approve" && (
             <LoaderCircle className="animate-spin" aria-hidden="true" />
           )}
-          {step.pending === "approve"
-            ? signing
-              ? "Signing"
-              : "Checking passkey"
-            : "Authorize and sign"}
+          Authorize and sign
         </Button>
         <Button
           variant="outline"

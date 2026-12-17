@@ -121,7 +121,6 @@ export async function authorizeWallet(
   body: Record<string, unknown>,
   request: WalletInspection["request"],
   credentialId: string,
-  onSigning: () => void,
 ) {
   const options = await issuer(
     "/api/wallet/options",
@@ -149,7 +148,6 @@ export async function authorizeWallet(
     },
   }).catch(passkeyCancelled);
 
-  onSigning();
   const wallet = await signWithPrfWallet(
     passkeyPrfResult(assertion.clientExtensionResults),
     request.walletProfile,

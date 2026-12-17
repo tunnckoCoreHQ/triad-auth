@@ -8,6 +8,7 @@ import { createTriadConfiguration } from "../../src/better-auth/configuration";
 import { oauthClient, oauthConsent } from "../../src/better-auth/drizzle-schema";
 import type { TriadEnv } from "../../src/better-auth/env";
 import { handleWalletBrokerRequest } from "../../src/better-auth/wallet";
+import { walletPrfSaltBase64Url } from "../../src/better-auth/wallet/protocol";
 import { createWorker } from "../../src/index";
 import { createTestDatabase } from "../database";
 import { createAuthenticator } from "./authenticator";
@@ -238,7 +239,7 @@ it(
   { timeout: 15_000 },
   async () => {
     const issuer = await createIssuer();
-    const { cookie } = await googleAccount(issuer.env);
+    const { accountSub, cookie } = await googleAccount(issuer.env);
     const token = await issueToken(issuer, cookie);
     const authenticator = createAuthenticator(ACCOUNTS);
     const list = async () => (await api(issuer, token, "GET", "/passkeys")).json<PasskeyList>();
@@ -273,6 +274,9 @@ it(
     ]);
     const passkeyId = passkeys[0]?.id ?? "";
 
+    const early = await api(issuer, token, "POST", `/wallets/passkeys/${passkeyId}/options`);
+    expect(early.status).toBe(400);
+
     const capability = await api(issuer, token, "POST", `/passkeys/${passkeyId}/wallet/options`);
     expect(capability.status).toBe(200);
     const proof = await capability.json<{
@@ -292,6 +296,13 @@ it(
     });
     expect(enabled.status).toBe(204);
     expect((await list()).passkeys).toEqual([expect.objectContaining({ walletCapable: true })]);
+
+    const opened = await api(issuer, token, "POST", `/wallets/passkeys/${passkeyId}/options`);
+    expect(opened.status).toBe(200);
+    await expect(opened.json()).resolves.toMatchObject({
+      options: { rpId: "auth.example.com", allowCredentials: [{ id: response.id }] },
+      prf_salt: await walletPrfSaltBase64Url("account", accountSub),
+    });
 
     expect((await api(issuer, token, "DELETE", `/passkeys/${passkeyId}`)).status).toBe(204);
     await expect(list()).resolves.toEqual({ passkeys: [], attachable: true });

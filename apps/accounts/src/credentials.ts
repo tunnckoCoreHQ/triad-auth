@@ -45,6 +45,19 @@ export async function enablePasskeyWallet(id: string) {
   });
 }
 
+// The root of every wallet that the apps of this account share. It never leaves this browser.
+export async function openPasskeyWallet(id: string): Promise<Uint8Array<ArrayBuffer>> {
+  const { options, prf_salt: salt } = await account(
+    `/wallets/passkeys/${encodeURIComponent(id)}/options`,
+    "POST",
+  ).then((response) => response.json());
+  const assertion = await startAuthentication({
+    optionsJSON: { ...options, extensions: walletPrfExtension(salt) },
+  }).catch(passkeyCancelled);
+
+  return passkeyPrfResult(assertion.clientExtensionResults);
+}
+
 export async function attachWallet(family: WalletFamily) {
   const { message, signature } = await signWalletMessage(family, async () => {
     const { nonce } = await account("/wallets/nonce", "POST").then((response) => response.json());

@@ -12,13 +12,15 @@ import {
   WalletMinimal,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { loadAccount, ReauthenticateError, type Account } from "../account";
 import { accessToken, hasLeft, signIn } from "../auth";
-import { AccountMenu } from "../components/account-menu";
+import { AccountBar } from "../components/account-bar";
 import { Button } from "../components/ui/button";
 import { DashboardProvider } from "../dashboard";
 import { loadSessions, openActiveAccount, signOut, type DeviceSession } from "../device-sessions";
+import { HEADER_SLOT } from "./__root";
 
 export const Route = createFileRoute("/_dashboard")({ component: Dashboard });
 
@@ -110,18 +112,17 @@ function Dashboard() {
     }
     case "ready": {
       const { account, sessions } = view;
+      const slot = document.querySelector(`#${HEADER_SLOT}`);
       const session = sessions.find(
         ({ accountSub }) => accountSub === account.identity.account_sub,
       );
 
       return (
         <DashboardProvider value={{ account, sessions, session, reopen, refresh: load, fail }}>
-          <div className="grid content-start gap-6 [overflow-wrap:anywhere] lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
-            <aside className="grid content-start gap-4 lg:sticky lg:top-6 lg:self-start">
-              <AccountMenu />
-              <Sections account={account} />
-            </aside>
-            <div key={account.identity.account_sub} className="grid min-w-0 content-start gap-6">
+          {slot && createPortal(<AccountBar />, slot)}
+          <div className="grid content-start [overflow-wrap:anywhere] lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+            <Sections account={account} />
+            <div key={account.identity.account_sub} className="grid min-w-0 content-start gap-8">
               <Outlet />
             </div>
           </div>
@@ -148,7 +149,9 @@ function Sections({ account }: { account: Account }) {
       to: "/wallets",
       name: "Wallets",
       icon: <WalletMinimal />,
-      count: account.wallets.wallets.length,
+      count:
+        account.wallets.wallets.length +
+        account.passkeys.passkeys.filter(({ walletCapable }) => walletCapable).length,
     },
   ] as const;
 
@@ -156,7 +159,7 @@ function Sections({ account }: { account: Account }) {
     <nav
       aria-label="Account sections"
       data-sections
-      className="border-rule bg-ink fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] lg:static lg:grid-cols-1 lg:border-0 lg:pb-0"
+      className="border-rule bg-ink fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] lg:sticky lg:inset-x-auto lg:top-6 lg:bottom-auto lg:grid-cols-1 lg:self-start lg:border-0 lg:pb-0"
     >
       {sections.map((section) => (
         <Control

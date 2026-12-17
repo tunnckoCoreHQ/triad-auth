@@ -8,13 +8,11 @@ export function Panel({
   icon,
   title,
   count,
-  action,
   children,
 }: {
   icon: ReactNode;
   title: string;
   count?: number;
-  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -24,7 +22,6 @@ export function Panel({
         {count !== undefined && (
           <span className="text-muted ml-auto font-mono text-xs">{count}</span>
         )}
-        {action && <span className="ml-auto">{action}</span>}
       </h2>
       {children}
     </section>

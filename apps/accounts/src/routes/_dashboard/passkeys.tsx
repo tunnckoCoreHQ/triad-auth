@@ -1,16 +1,18 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { LoaderCircle, Plus } from "lucide-react";
+import { KeyRound, LoaderCircle, WalletMinimal } from "lucide-react";
 import { useState } from "react";
 
-import { remove, type Passkey } from "../../account";
+import { passkeyName, remove, type Passkey } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
+import { EnableWallet } from "../../components/enable-wallet";
 import { PageTitle } from "../../components/page-title";
-import { Badge, Panel, Problem, useAction } from "../../components/panel";
+import { Badge, Problem, useAction } from "../../components/panel";
+import { Row, Rows, SectionTitle } from "../../components/rows";
 import { Button } from "../../components/ui/button";
-import { attachPasskey, enablePasskeyWallet } from "../../credentials";
+import { attachPasskey } from "../../credentials";
 import { useDashboard } from "../../dashboard";
 import { formatDay } from "../../utils";
 
@@ -20,32 +22,30 @@ function Passkeys() {
   const { account, refresh } = useDashboard();
   const { passkeys, attachable } = account.passkeys;
   const supported = browserSupportsWebAuthn();
-  const { pending, error, run } = useAction(refresh);
+  const action = useAction(refresh);
 
   return (
     <>
       <PageTitle title="Passkeys">
-        Passkeys sign in to this account. One with PRF support can also hold a wallet. Its keys are
-        derived in this browser and never sent to Triad.
+        Passkeys sign in to this account. A passkey can also hold a wallet.
       </PageTitle>
-      <Problem error={error} />
-      {passkeys.length ? (
-        <ul className="grid gap-4 xl:grid-cols-2">
-          {passkeys.map((passkey) => (
-            <PasskeyCard
-              key={passkey.id}
-              passkey={passkey}
-              supported={supported}
-              pending={pending}
-              onEnableWallet={() =>
-                run(`wallet-${passkey.id}`, () => enablePasskeyWallet(passkey.id))
-              }
-            />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted">No passkey is attached to this account.</p>
-      )}
+      <section className="grid gap-3">
+        <Problem error={action.error} />
+        {passkeys.length ? (
+          <Rows>
+            {passkeys.map((passkey) => (
+              <PasskeyRow
+                key={passkey.id}
+                passkey={passkey}
+                supported={supported}
+                action={action}
+              />
+            ))}
+          </Rows>
+        ) : (
+          <p className="text-muted">No passkey is attached to this account.</p>
+        )}
+      </section>
       {!attachable && (
         <p className="text-muted text-sm">
           This account signs in with a wallet or key, so it cannot attach passkeys.
@@ -57,32 +57,22 @@ function Passkeys() {
           attach one.
         </p>
       )}
-      {attachable && supported && (
-        <AttachPasskey
-          pending={pending}
-          attach={(name) => run("attach", () => attachPasskey(name))}
-        />
-      )}
+      {attachable && supported && <AttachPasskey action={action} />}
     </>
   );
 }
 
-function AttachPasskey({
-  pending,
-  attach,
-}: {
-  pending: string;
-  attach: (name: string) => Promise<void>;
-}) {
+function AttachPasskey({ action }: { action: ReturnType<typeof useAction> }) {
   const [name, setName] = useState("");
 
   return (
-    <Panel icon={<Plus />} title="Attach a passkey">
+    <section className="grid gap-3">
+      <SectionTitle title="Attach a passkey" />
       <form
-        className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
+        className="grid gap-3 sm:grid-cols-[minmax(0,24rem)_auto] sm:items-end sm:justify-start"
         onSubmit={(event) => {
           event.preventDefault();
-          void attach(name.trim()).then(() => setName(""));
+          void action.run("attach", () => attachPasskey(name.trim())).then(() => setName(""));
         }}
       >
         <Field className="grid gap-2">
@@ -101,79 +91,69 @@ function AttachPasskey({
         </Field>
         <Button
           type="submit"
-          disabled={Boolean(pending)}
+          disabled={Boolean(action.pending)}
           data-agent-confirm="Adds a passkey that can sign in to this Triad account"
         >
-          {pending === "attach" && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+          {action.pending === "attach" && (
+            <LoaderCircle className="animate-spin" aria-hidden="true" />
+          )}
           Attach passkey
         </Button>
       </form>
-    </Panel>
+    </section>
   );
 }
 
-function PasskeyCard({
+function PasskeyRow({
   passkey,
   supported,
-  pending,
-  onEnableWallet,
+  action,
 }: {
   passkey: Passkey;
   supported: boolean;
-  pending: string;
-  onEnableWallet: () => Promise<void>;
+  action: ReturnType<typeof useAction>;
 }) {
   const { refresh } = useDashboard();
-  const name = passkey.name?.trim() || "Unnamed passkey";
-  const canEnableWallet = supported && !passkey.walletCapable;
+  const name = passkeyName(passkey);
 
   return (
-    <li className="border-rule bg-surface flex flex-col justify-between gap-5 border p-4 sm:p-6">
-      <div className="grid gap-1">
-        <div className="flex gap-3">
-          <Badge>{passkey.role === "identity" ? "Identity" : "Attached"}</Badge>
-          {passkey.walletCapable && <Badge>Wallet</Badge>}
-        </div>
-        <h2 className="text-lg font-semibold">{name}</h2>
-        <p className="text-muted text-sm">
-          {passkey.backedUp ? "Synced" : "This device only"} · Added {formatDay(passkey.createdAt)}
-        </p>
-      </div>
-      {(canEnableWallet || passkey.removable) && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          {canEnableWallet && (
-            <Button
-              variant="outline"
-              disabled={Boolean(pending)}
-              aria-label={`Enable wallet on ${name}`}
-              data-agent-confirm={`Creates a wallet from the passkey ${name}`}
-              onClick={onEnableWallet}
-            >
-              {pending === `wallet-${passkey.id}` && (
-                <LoaderCircle className="animate-spin" aria-hidden="true" />
-              )}
-              Enable wallet
-            </Button>
-          )}
-          {passkey.removable && (
-            <ConfirmDialog
-              id={`remove-passkey-${passkey.id}`}
-              variant="destructive"
-              trigger="Remove"
-              label={`Remove passkey ${name}`}
-              title={`Remove ${name}?`}
-              description="This passkey can no longer sign in to this account."
-              confirm={`Removes the passkey ${name} from this Triad account`}
-              action="Remove passkey"
-              pending="Removing passkey"
-              onConfirm={async () => {
-                await remove("passkeys", passkey.id);
-                await refresh();
-              }}
-            />
-          )}
-        </div>
+    <Row
+      icon={<KeyRound />}
+      title={name}
+      badge={passkey.role === "identity" && <Badge>This account</Badge>}
+      detail={`${passkey.backedUp ? "Synced" : "This device only"} · Added ${formatDay(passkey.createdAt)}`}
+    >
+      {passkey.walletCapable && (
+        <Button
+          variant="outline"
+          aria-label={`Open the wallet of ${name}`}
+          render={<Link to="/wallets/$passkey" params={{ passkey: passkey.id }} />}
+        >
+          <WalletMinimal /> Wallet
+        </Button>
       )}
-    </li>
+      {supported && !passkey.walletCapable && <EnableWallet passkey={passkey} action={action} />}
+      {passkey.removable && (
+        <ConfirmDialog
+          id={`remove-passkey-${passkey.id}`}
+          variant="destructive"
+          trigger="Remove"
+          label={`Remove passkey ${name}`}
+          title={`Remove ${name}?`}
+          description={
+            passkey.walletCapable
+              ? "This passkey can no longer sign in to this account, and its wallets can no longer be opened here."
+              : "This passkey can no longer sign in to this account."
+          }
+          confirm={`Removes the passkey ${name} from this Triad account`}
+          action="Remove passkey"
+          pending="Removing passkey"
+          onConfirm={async () => {
+            await remove("passkeys", passkey.id);
+            await refresh();
+          }}
+        />
+      )}
+    </Row>
   );
 }

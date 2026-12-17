@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Laptop } from "lucide-react";
 
 import { remove, type Session } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { PageTitle } from "../../components/page-title";
 import { Badge } from "../../components/panel";
+import { Row, Rows } from "../../components/rows";
 import { useDashboard } from "../../dashboard";
 import { forgetAccount, sessionName } from "../../device-sessions";
 import { formatDate } from "../../utils";
@@ -19,11 +21,11 @@ function Sessions() {
         Each browser or device where this account is signed in to Triad. End the ones you don’t
         recognize.
       </PageTitle>
-      <ul className="border-rule bg-surface divide-rule divide-y border">
+      <Rows>
         {account.sessions.map((session) => (
           <SessionRow key={session.id} session={session} />
         ))}
-      </ul>
+      </Rows>
     </>
   );
 }
@@ -34,14 +36,12 @@ function SessionRow({ session }: { session: Session }) {
   const signedIn = formatDate(session.createdAt);
 
   return (
-    <li className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-      <div className="grid gap-1">
-        {session.current && <Badge>This browser</Badge>}
-        <h2 className="font-semibold">{name}</h2>
-        <p className="text-muted text-sm">
-          Signed in {signedIn} · Expires {formatDate(session.expiresAt)}
-        </p>
-      </div>
+    <Row
+      icon={<Laptop />}
+      title={name}
+      badge={session.current && <Badge>This browser</Badge>}
+      detail={`Signed in ${signedIn} · Expires ${formatDate(session.expiresAt)}`}
+    >
       <ConfirmDialog
         id={`end-session-${session.id}`}
         trigger="End session"
@@ -64,6 +64,6 @@ function SessionRow({ session }: { session: Session }) {
           await refresh();
         }}
       />
-    </li>
+    </Row>
   );
 }

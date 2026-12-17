@@ -518,6 +518,29 @@ async function createWalletRequest(request: Request, env: TriadEnv, auth: Wallet
   });
 }
 
+// The wallets that every app of an account shares. The browser derives them, so nothing is stored.
+export async function createPasskeyWalletOptions(
+  env: TriadEnv,
+  accountId: string,
+  credentialId: string,
+) {
+  const passkey = await passkeyById(triadDatabase(env.DB), accountId, credentialId);
+  if (!passkey?.walletCapable) {
+    invalid("Selected Passkey has no Wallet Capability");
+  }
+
+  return {
+    options: await generateAuthenticationOptions({
+      rpID: new URL(env.AUTH_ORIGIN).hostname,
+      userVerification: "required",
+      allowCredentials: [
+        { id: passkey.credentialID, transports: webAuthnTransports(passkey.transports) },
+      ],
+    }),
+    prf_salt: await walletPrfSaltBase64Url("account", accountId),
+  };
+}
+
 export async function createWalletCapabilityRequest(
   env: TriadEnv,
   accountId: string,

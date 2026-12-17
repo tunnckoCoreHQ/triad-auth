@@ -186,6 +186,16 @@ export const operations = [
     output: wallets,
   },
   {
+    name: "openPasskeyWallet",
+    summary:
+      "Start to see the wallets of a passkey that all apps share: returns the WebAuthn request options and the PRF salt",
+    method: "POST",
+    path: "/wallets/passkeys/{id}/options",
+    scope: "wallets:read",
+    status: 200,
+    output: z.object({ options: webAuthnJson, prf_salt: z.string() }),
+  },
+  {
     name: "createWalletNonce",
     summary: "Get the one-time nonce for the message that attachWallet takes",
     method: "POST",

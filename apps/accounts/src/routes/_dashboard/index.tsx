@@ -1,158 +1,164 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button as Control } from "@ui-sdk/react/button";
-import { KeyRound, Laptop, Layers } from "lucide-react";
+import { ArrowRight, KeyRound, Laptop, Layers, WalletMinimal } from "lucide-react";
+import type { ReactNode } from "react";
 import { WALLET_NAMES } from "wallets/profiles";
 
-import { deleteAccount } from "../../account";
-import { AppSummary, byApproval } from "../../components/app-summary";
+import { deleteAccount, passkeyName } from "../../account";
+import { byApproval } from "../../components/app-summary";
+import { Avatar } from "../../components/avatar";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { Identifier } from "../../components/identifier";
-import { PageTitle } from "../../components/page-title";
-import { Panel } from "../../components/panel";
 import { useDashboard } from "../../dashboard";
 import { forgetAccount, sessionName, sourceName } from "../../device-sessions";
 import { formatDay, shortId } from "../../utils";
 
 export const Route = createFileRoute("/_dashboard/")({ component: Overview });
 
-const RECENT_APPS = 6;
-const RECENT_SESSIONS = 3;
-const LINK = "text-muted hover:text-paper -my-3 flex min-h-11 items-center text-sm font-semibold";
+const SHOWN = 3;
 
 function Overview() {
-  const { identity } = useDashboard().account;
+  const { account } = useDashboard();
+  const { passkeys } = account.passkeys;
 
   return (
     <>
-      <PageTitle title="Overview">What can reach this account, and the ways it signs in.</PageTitle>
-      <dl className="flex flex-wrap gap-x-10 gap-y-4">
-        <Identifier term="Account ID" value={identity.account_sub} />
-        <Identifier term="Provider ID" value={identity.provider_sub} />
-      </dl>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <RecentApps />
-        <div className="grid min-w-0 items-start gap-6 sm:max-xl:grid-cols-2">
-          <RecentSessions />
-          <SignInMethods />
-        </div>
+      <Identity />
+      <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2 sm:gap-6">
+        <Section
+          to="/apps"
+          icon={<Layers />}
+          title="Apps"
+          empty="No app has access to this account."
+          lines={byApproval(account.apps).map((app) => ({
+            key: app.id,
+            name: app.name,
+            detail: formatDay(app.approvedAt),
+          }))}
+        />
+        <Section
+          to="/sessions"
+          icon={<Laptop />}
+          title="Sessions"
+          empty="No active session."
+          lines={account.sessions.map((session) => ({
+            key: session.id,
+            name: sessionName(session),
+            detail: session.current ? "This browser" : formatDay(session.createdAt),
+          }))}
+        />
+        <Section
+          to="/passkeys"
+          icon={<KeyRound />}
+          title="Passkeys"
+          empty="Attach one to sign in without a provider."
+          lines={passkeys.map((passkey) => ({
+            key: passkey.id,
+            name: passkeyName(passkey),
+            detail: passkey.backedUp ? "Synced" : "This device only",
+          }))}
+        />
+        <Section
+          to="/wallets"
+          icon={<WalletMinimal />}
+          title="Wallets"
+          empty="Make one from a passkey, or attach your own."
+          lines={[
+            ...passkeys
+              .filter(({ walletCapable }) => walletCapable)
+              .map((passkey) => ({
+                key: passkey.id,
+                name: passkeyName(passkey),
+                detail: "Passkey wallet",
+              })),
+            ...account.wallets.wallets.map((wallet) => ({
+              key: wallet.id,
+              name: shortId(wallet.address),
+              detail: WALLET_NAMES[wallet.family],
+            })),
+          ]}
+        />
       </div>
       <DeleteAccount />
     </>
   );
 }
 
-function RecentApps() {
-  const { account } = useDashboard();
-  const recent = byApproval(account.apps).slice(0, RECENT_APPS);
-
-  return (
-    <Panel
-      icon={<Layers />}
-      title="Recent apps"
-      action={
-        <Control render={<Link to="/apps" />} className={LINK}>
-          All {account.apps.length}
-        </Control>
-      }
-    >
-      {recent.length ? (
-        <ul className="divide-rule border-rule -mb-3 divide-y border-t sm:-mb-4">
-          {recent.map((app) => (
-            <li key={app.id}>
-              <Control
-                render={<Link to="/apps" search={{ app: app.id }} />}
-                className="hover:text-signal flex min-h-16 items-center gap-3 py-3"
-              >
-                <AppSummary app={app} />
-                <span className="text-muted ml-auto shrink-0 text-sm max-sm:hidden">
-                  {formatDay(app.approvedAt)}
-                </span>
-              </Control>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted">No apps have access to your account.</p>
-      )}
-    </Panel>
-  );
-}
-
-function RecentSessions() {
-  const { account } = useDashboard();
-  const sessions = account.sessions.slice(0, RECENT_SESSIONS);
-
-  return (
-    <Panel
-      icon={<Laptop />}
-      title="Sessions"
-      action={
-        <Control render={<Link to="/sessions" />} className={LINK}>
-          All {account.sessions.length}
-        </Control>
-      }
-    >
-      <ul className="grid gap-3">
-        {sessions.map((session) => (
-          <Line
-            key={session.id}
-            name={sessionName(session)}
-            detail={session.current ? "This browser" : formatDay(session.createdAt)}
-          />
-        ))}
-      </ul>
-    </Panel>
-  );
-}
-
-function SignInMethods() {
+function Identity() {
   const { account, session } = useDashboard();
-  const { passkeys } = account.passkeys;
-  const { wallets } = account.wallets;
+  const { identity } = account;
+  const name = session?.label ?? identity.account_sub;
 
   return (
-    <Panel icon={<KeyRound />} title="Signs in with">
-      <ul className="grid gap-3">
-        {session && (
-          <Line
-            name={sourceName(session.provider)}
-            detail={shortId(session.label ?? session.accountSub)}
-          />
-        )}
-        {passkeys
-          .filter(({ role }) => role === "attached")
-          .map((passkey) => (
-            <Line key={passkey.id} name={passkey.name ?? "Unnamed passkey"} detail="Passkey" />
-          ))}
-        {wallets
-          .filter(({ removable }) => removable)
-          .map((wallet) => (
-            <Line
-              key={wallet.id}
-              name={shortId(wallet.address)}
-              detail={`${WALLET_NAMES[wallet.family]} wallet`}
-            />
-          ))}
-      </ul>
-    </Panel>
+    <section className="border-rule bg-surface grid border">
+      <div className="flex min-w-0 items-center gap-4 p-4 sm:p-6">
+        <Avatar name={name} tone="account" large />
+        <div className="grid min-w-0">
+          <h1 className="truncate text-2xl leading-tight font-black tracking-tight sm:text-4xl">
+            {shortId(name)}
+          </h1>
+          <p className="text-muted">
+            {session ? `Signs in with ${sourceName(session.provider)}` : "Triad account"}
+          </p>
+        </div>
+      </div>
+      <dl className="border-rule flex flex-wrap gap-x-10 gap-y-4 border-t p-4 sm:px-6">
+        <Identifier term="Account ID" value={identity.account_sub} />
+        <Identifier term="Provider ID" value={identity.provider_sub} />
+      </dl>
+    </section>
   );
 }
 
-function Line({ name, detail }: { name: string; detail: string }) {
+// The first lines of a page, and the way to it. Every section has the same size.
+function Section({
+  to,
+  icon,
+  title,
+  empty,
+  lines,
+}: {
+  to: "/apps" | "/sessions" | "/passkeys" | "/wallets";
+  icon: ReactNode;
+  title: string;
+  empty: string;
+  lines: Array<{ key: string; name: string; detail: string }>;
+}) {
   return (
-    <li className="flex min-w-0 items-baseline justify-between gap-3">
-      <span className="truncate font-semibold">{name}</span>
-      <span className="text-muted truncate text-sm">{detail}</span>
-    </li>
+    <section className="border-rule bg-surface flex min-w-0 flex-col border">
+      <Control
+        render={<Link to={to} />}
+        className="border-rule hover:text-signal flex min-h-14 items-center gap-3 border-b px-4 sm:px-6"
+      >
+        <span className="text-signal [&>svg]:size-5" aria-hidden="true">
+          {icon}
+        </span>
+        <span className="text-lg font-bold">{title}</span>
+        <span className="text-muted font-mono text-sm">{lines.length}</span>
+        <ArrowRight className="text-muted ml-auto size-4" aria-hidden="true" />
+      </Control>
+      <ul className="grid gap-3 p-4 sm:px-6 sm:py-5">
+        {lines.slice(0, SHOWN).map(({ key, name, detail }) => (
+          <li key={key} className="flex min-w-0 items-baseline justify-between gap-4">
+            <span className="truncate font-semibold">{name}</span>
+            <span className="text-muted shrink-0 text-sm">{detail}</span>
+          </li>
+        ))}
+        {lines.length > SHOWN && (
+          <li className="text-muted text-sm">and {lines.length - SHOWN} more</li>
+        )}
+        {!lines.length && <li className="text-muted">{empty}</li>}
+      </ul>
+    </section>
   );
 }
 
 function DeleteAccount() {
   return (
-    <section className="border-danger/60 grid gap-4 border p-4 sm:flex sm:items-center sm:justify-between sm:p-6">
+    <section className="border-rule grid gap-4 border-t pt-8 sm:flex sm:items-center sm:justify-between">
       <div className="grid gap-1">
-        <h2 className="text-danger text-lg font-bold">Delete account</h2>
-        <p className="text-muted text-sm">
+        <h2 className="font-bold">Delete account</h2>
+        <p className="text-muted max-w-[60ch] text-sm">
           Permanently deletes this account. Triad asks you to sign in again first if your last
           sign-in is older than 5 minutes.
         </p>

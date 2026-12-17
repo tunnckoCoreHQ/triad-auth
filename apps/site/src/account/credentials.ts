@@ -9,6 +9,7 @@ import { disclosedWallet, walletAccounts } from "../better-auth/identity/siwx";
 import { canAttachCredentials, isWalletProvider } from "../better-auth/identity/subjects";
 import {
   completeWalletCapabilityRequest,
+  createPasskeyWalletOptions,
   createWalletCapabilityRequest,
   listAccountPasskeys,
 } from "../better-auth/wallet";
@@ -136,6 +137,10 @@ export async function listWallets({ db, principal }: AccountContext) {
     attachable: canAttachCredentials(owner?.provider),
     shared,
   });
+}
+
+export async function openPasskeyWallet({ env, principal }: AccountContext, id: string) {
+  return Response.json(await createPasskeyWalletOptions(env, principal.userId, id));
 }
 
 export async function createWalletNonce({ issuer }: AccountContext) {

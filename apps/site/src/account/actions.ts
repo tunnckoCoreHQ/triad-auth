@@ -25,6 +25,7 @@ import {
   enableWalletCapability,
   listPasskeys,
   listWallets,
+  openPasskeyWallet,
   removePasskey,
   removeWallet,
   shareWallet,
@@ -171,6 +172,9 @@ export async function execute(
     }
     case "listWallets": {
       return listWallets(context);
+    }
+    case "openPasskeyWallet": {
+      return openPasskeyWallet(context, parameters.id);
     }
     case "createWalletNonce": {
       return createWalletNonce(context);

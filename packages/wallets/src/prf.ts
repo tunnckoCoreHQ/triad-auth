@@ -42,6 +42,22 @@ export function walletPrfExtension(salt: string): AuthenticationExtensionsClient
   return { prf: { eval: { first: bytes } } };
 }
 
+// Signing goes through the same derivation, so this address is always the one that an app gets.
+export async function prfWalletAddress(
+  prfRoot: Uint8Array<ArrayBuffer>,
+  walletProfile: WalletProfileId,
+  accountIndex: number,
+): Promise<string> {
+  const { address } = await signPrfWallet(
+    Uint8Array.from(prfRoot),
+    walletProfile,
+    accountIndex,
+    "",
+  );
+
+  return address;
+}
+
 export function signWithPrfWallet(
   prfRoot: Uint8Array<ArrayBuffer>,
   walletProfile: WalletProfileId,

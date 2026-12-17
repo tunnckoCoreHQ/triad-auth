@@ -26,6 +26,8 @@ export const Route = createRootRoute({
   component: Shell,
 });
 
+export const HEADER_SLOT = "header-account";
+
 const stage = /^(nightly|pr-\d+)\./.exec(new URL(origin).host)?.[1];
 
 function Shell() {
@@ -45,25 +47,31 @@ function Shell() {
         <HeadContent />
       </head>
       <body className="flex min-h-svh flex-col font-sans antialiased has-[[data-sections]]:max-lg:pb-16">
-        <header className="border-rule mx-auto flex w-full max-w-6xl items-center gap-3 border-b px-4 py-4 sm:px-6">
+        <header className="border-rule mx-auto flex w-full max-w-6xl items-center gap-3 border-b px-4 py-3 sm:px-6">
           <a
             className="hover:text-signal text-3xl leading-none font-black tracking-tighter"
             href={origin}
           >
             triad<span className="text-signal">/</span>
           </a>
-          <span className="text-muted font-mono text-xs tracking-widest uppercase">Accounts</span>
+          <span className="text-muted font-mono text-xs tracking-widest uppercase max-sm:hidden">
+            Accounts
+          </span>
           {stage && (
             <span className="border-signal text-signal border px-1.5 py-0.5 font-mono text-xs uppercase">
               {stage}
             </span>
           )}
-          <a
-            className="hover:text-signal ml-auto flex items-center gap-1 text-sm"
-            href={`${origin}/docs`}
-          >
-            Docs <ArrowUpRight className="size-4" />
-          </a>
+          <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+            <a
+              className="hover:text-signal flex min-h-11 items-center gap-1 px-2 text-sm"
+              href={`${origin}/docs`}
+            >
+              Docs <ArrowUpRight className="size-4" />
+            </a>
+            {/* A signed-in page puts its account here. */}
+            <div id={HEADER_SLOT} className="contents" />
+          </div>
         </header>
         <main className="mx-auto grid w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
           <ClientOnly>

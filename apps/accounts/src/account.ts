@@ -28,6 +28,10 @@ export type Passkey = {
   walletCapable: boolean;
   removable: boolean;
 };
+export function passkeyName({ name }: Passkey): string {
+  return name?.trim() || "Unnamed passkey";
+}
+
 export type Wallet = { id: string; address: string; family: WalletFamily; removable: boolean };
 export type SharedWallet = { app: string; name: string; address: string | null };
 export type Account = {
