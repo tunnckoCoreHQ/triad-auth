@@ -154,7 +154,7 @@ function SignedInAccounts({
                   {step.pending === key && (
                     <LoaderCircle className="animate-spin" aria-hidden="true" />
                   )}
-                  {step.pending === key ? "Continuing" : "Continue"}
+                  Continue
                 </Button>
               ) : (
                 <p className="text-muted font-mono text-xs uppercase">
@@ -177,7 +177,6 @@ function Credentials({
   step: ReturnType<typeof useStep>;
 }) {
   const [username, setUsername] = useState("");
-  const [signing, setSigning] = useState(false);
   const passkeys = browserSupportsWebAuthn();
   const providers = SOCIAL_PROVIDERS.filter((provider) => supports(request, provider));
   const wallets = WALLET_FAMILIES.filter((family) => supports(request, family));
@@ -185,13 +184,12 @@ function Credentials({
   const passkey = supports(request, "passkey");
   const busy = Boolean(step.pending);
 
-  function label(key: string, idle: string, working: string) {
-    return step.pending === key ? (
+  function label(key: string, text: string) {
+    return (
       <>
-        <LoaderCircle className="animate-spin" aria-hidden="true" /> {working}
+        {step.pending === key && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+        {text}
       </>
-    ) : (
-      idle
     );
   }
 
@@ -222,11 +220,7 @@ function Credentials({
               disabled={busy}
               onClick={() => step.run(provider, () => signInWithProvider(request, provider))}
             >
-              {label(
-                provider,
-                IDENTITY_SOURCE_NAMES[provider],
-                `Opening ${IDENTITY_SOURCE_NAMES[provider]}`,
-              )}
+              {label(provider, IDENTITY_SOURCE_NAMES[provider])}
             </Button>
           ))}
         </div>
@@ -243,14 +237,9 @@ function Credentials({
                 variant="outline"
                 aria-label={`${WALLET_NAMES[family]} wallet`}
                 disabled={busy || missing.includes(family)}
-                onClick={() => {
-                  setSigning(false);
-                  return step.run(family, () =>
-                    signInWithWallet(request, family, () => setSigning(true)),
-                  );
-                }}
+                onClick={() => step.run(family, () => signInWithWallet(request, family))}
               >
-                {label(family, WALLET_NAMES[family], signing ? "Signing" : "Checking")}
+                {label(family, WALLET_NAMES[family])}
               </Button>
             ))}
           </div>
@@ -275,7 +264,7 @@ function Credentials({
             disabled={busy}
             onClick={() => step.run("passkey", () => signInWithPasskey(request))}
           >
-            {label("passkey", "Passkey", "Checking passkey")}
+            {label("passkey", "Passkey")}
           </Button>
           <form
             className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
@@ -304,7 +293,7 @@ function Credentials({
               />
             </Field>
             <Button type="submit" variant="outline" disabled={busy}>
-              {label("register", "Create passkey account", "Creating passkey")}
+              {label("register", "Create passkey account")}
             </Button>
           </form>
         </div>

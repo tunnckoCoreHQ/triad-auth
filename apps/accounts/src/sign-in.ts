@@ -140,12 +140,8 @@ async function walletNonce(): Promise<string> {
   return nonce;
 }
 
-export async function signInWithWallet(
-  request: SignInRequest,
-  family: WalletFamily,
-  onSign: () => void,
-) {
-  const signed = await signWalletMessage(family, walletNonce, onSign);
+export async function signInWithWallet(request: SignInRequest, family: WalletFamily) {
+  const signed = await signWalletMessage(family, walletNonce);
   const result = await issuer("/api/auth/siwx/verify", "Triad rejected the wallet signature.", {
     ...signed,
     ...authorization(request),
