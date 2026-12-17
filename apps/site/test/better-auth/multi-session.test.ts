@@ -1,5 +1,6 @@
 import type { oauthProvider } from "@better-auth/oauth-provider";
 import type { HookEndpointContext } from "better-auth";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { createTriadAuth } from "../../src/better-auth/auth";
@@ -7,8 +8,10 @@ import { createTriadConfiguration } from "../../src/better-auth/configuration";
 import { passkey, session, user, verification } from "../../src/better-auth/drizzle-schema";
 import type { TriadEnv } from "../../src/better-auth/env";
 import {
+  type CapturedProfile,
   createPasskeyAuthentication,
   hasOtherDeviceSession,
+  sealProfileEncryptedData,
   withoutActiveSessionCookies,
 } from "../../src/better-auth/identity";
 import { createTestDatabase } from "../database";
@@ -190,6 +193,7 @@ async function twoAccounts() {
   return {
     auth,
     database,
+    env,
     google: await signIn("google", "a"),
     twitter: await signIn("twitter", "b"),
   };
@@ -289,6 +293,53 @@ describe("Triad multi-session", () => {
     await expect(
       auth.$context.then((context) => context.internalAdapter.findSession(twitter.token)),
     ).resolves.toBeNull();
+  });
+
+  it("names each signed-in account, only for the browser that holds it", async () => {
+    const { auth, database, env, google, twitter } = await twoAccounts();
+    const name = async (accountSub: string, profile: CapturedProfile) =>
+      database
+        .update(user)
+        .set({
+          encryptedData: await sealProfileEncryptedData(
+            env.ENCRYPTION_SECRETS,
+            accountSub,
+            profile,
+          ),
+        })
+        .where(eq(user.id, accountSub));
+    await name(google.accountSub, { profileEmail: "ada.byron@example.com" });
+    await name(twitter.accountSub, { profileHandle: "ada" });
+    const list = async (tokens: string[]) => {
+      const cookie = await browserCookies(google.token, tokens);
+      const response = await auth.handler(
+        authRequest("/multi-session/list-device-sessions", cookie),
+      );
+      const accounts: Array<{ user: Record<string, unknown> }> = await response.json();
+
+      return accounts;
+    };
+
+    const both = await list([google.token, twitter.token]);
+    expect(both.map((account) => account.user.label)).toEqual(["ada.byron", "ada"]);
+    expect(both.every((account) => !("encryptedData" in account.user))).toBe(true);
+    expect((await list([google.token])).map((account) => account.user.label)).toEqual([
+      "ada.byron",
+    ]);
+  });
+
+  it("asks Google and GitHub which account to use", async () => {
+    const { auth } = await twoAccounts();
+    for (const provider of ["google", "github"]) {
+      const response = await auth.handler(
+        authRequest("/sign-in/social", "", {
+          provider,
+          callbackURL: "https://app.auth.example.com/",
+        }),
+      );
+      const { url } = await response.json<{ url: string }>();
+      expect(new URL(url).searchParams.get("prompt")).toBe("select_account");
+    }
   });
 
   it("continues an authorization with the account the person chooses", async () => {

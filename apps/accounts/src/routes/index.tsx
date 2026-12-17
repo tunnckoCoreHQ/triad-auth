@@ -24,11 +24,14 @@ import {
   type App,
   type Session,
 } from "../auth";
+import { AccountName } from "../components/account-name";
 import { ConfirmDialog } from "../components/confirm-dialog";
+import { LongId } from "../components/long-id";
 import { Badge, Panel, Row } from "../components/panel";
 import { Passkeys } from "../components/passkeys";
 import { Button } from "../components/ui/button";
 import { Wallets } from "../components/wallets";
+import { loadSessions, type DeviceSession } from "../device-sessions";
 import { formatDate } from "../utils";
 
 export const Route = createFileRoute("/")({ component: Accounts });
@@ -37,7 +40,7 @@ type View =
   | { name: "loading" }
   | { name: "signed-out" }
   | { name: "stale" | "error"; message: string }
-  | { name: "ready"; account: Account };
+  | { name: "ready"; account: Account; session?: DeviceSession };
 
 type Fail = (cause: unknown) => void;
 
@@ -52,7 +55,14 @@ function Accounts() {
 
   async function load() {
     try {
-      setView({ name: "ready", account: await loadAccount() });
+      const [account, device] = await Promise.all([
+        loadAccount(),
+        loadSessions().catch(() => undefined),
+      ]);
+      const session = device?.sessions?.find(
+        ({ accountSub }) => accountSub === account.identity.account_sub,
+      );
+      setView({ name: "ready", account, session });
     } catch (cause) {
       fail(cause);
     }
@@ -115,7 +125,15 @@ function Accounts() {
       );
     }
     case "ready": {
-      return <Dashboard account={view.account} reopen={reopen} refresh={load} fail={fail} />;
+      return (
+        <Dashboard
+          account={view.account}
+          session={view.session}
+          reopen={reopen}
+          refresh={load}
+          fail={fail}
+        />
+      );
     }
     // no default
   }
@@ -172,11 +190,13 @@ function Notice({
 
 function Dashboard({
   account,
+  session,
   reopen,
   refresh,
   fail,
 }: {
   account: Account;
+  session?: DeviceSession;
   reopen: string;
   refresh: () => Promise<void>;
   fail: Fail;
@@ -200,6 +220,7 @@ function Dashboard({
       </div>
 
       <Panel icon={<UserRound />} title="Identity">
+        {session?.label && <AccountName session={session} />}
         <dl className="grid gap-4 sm:gap-3">
           <Identifier term="Account ID" value={identity.account_sub} />
           <Identifier term="Provider ID" value={identity.provider_sub} />
@@ -299,7 +320,9 @@ function Identifier({ term, value }: { term: string; value: string }) {
   return (
     <div className="grid min-w-0 gap-1 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
       <dt className="text-muted font-mono text-[0.7rem] tracking-widest uppercase">{term}</dt>
-      <dd className="font-mono text-sm">{value}</dd>
+      <dd className="min-w-0">
+        <LongId value={value} label={term} />
+      </dd>
     </div>
   );
 }

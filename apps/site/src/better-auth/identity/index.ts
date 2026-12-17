@@ -3,6 +3,7 @@ export {
   createIdentityConfiguration,
   mapSocialProfile,
 } from "./configuration";
+export { createAccountLabels } from "./account-label";
 export { openEncryptedData, sealEncryptedData, validateEncryptionSecrets } from "./encryption";
 export { createKeySourceAuthentication } from "./key-source";
 export { createPasskeyAuthentication } from "./passkey";
@@ -26,7 +27,7 @@ export {
   sealProfileEncryptedData,
   type ProfileIdentityUser,
 } from "./profile";
-export { createWalletAuthentication } from "./siwx";
+export { createWalletAuthentication, walletAuthorizationQuery } from "./siwx";
 export {
   createSessionClaimResolver,
   hasOtherDeviceSession,

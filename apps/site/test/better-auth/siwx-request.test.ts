@@ -64,7 +64,8 @@ async function signIn(
     path = "/siwx/verify",
     cookie,
     domain = "app.auth.example.com",
-  }: { path?: string; cookie?: string; domain?: string } = {},
+    oauthQuery,
+  }: { path?: string; cookie?: string; domain?: string; oauthQuery?: string } = {},
 ): Promise<Response> {
   const root = () => new Uint8Array(32).fill(seed);
   const { address } = await signPrfWallet(root(), profileId, 0, "address");
@@ -84,7 +85,17 @@ async function signIn(
   ].join("\n");
   const { signature } = await signPrfWallet(root(), profileId, 0, message);
 
-  return auth.handler(siwxRequest(path, JSON.stringify({ message, signature }), cookie));
+  return auth.handler(
+    siwxRequest(
+      path,
+      JSON.stringify({
+        message,
+        signature,
+        ...(oauthQuery === undefined ? {} : { oauth_query: oauthQuery }),
+      }),
+      cookie,
+    ),
+  );
 }
 
 describe("SIWX requests", () => {
@@ -106,6 +117,58 @@ describe("SIWX requests", () => {
     );
 
     expect(verify.status).toBe(400);
+  });
+
+  it("finishes an authorization that asks for a new sign-in or an account choice", async () => {
+    const { auth } = await createAuth();
+    const { adapter } = await auth.$context;
+    await adapter.create({
+      model: "oauthClient",
+      data: {
+        clientId: "wallet-client",
+        redirectUris: ["https://client.example.com/callback"],
+        scopes: ["openid"],
+        skipConsent: true,
+        tokenEndpointAuthMethod: "none",
+        grantTypes: ["authorization_code"],
+        responseTypes: ["code"],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+    const first = await signIn(auth, "evm", "evm", "1", 8);
+    const cookie = first.headers
+      .getSetCookie()
+      .map((value) => value.split(";", 1)[0])
+      .join("; ");
+
+    for (const prompt of ["login", "select_account"]) {
+      const query = new URLSearchParams({
+        response_type: "code",
+        client_id: "wallet-client",
+        redirect_uri: "https://client.example.com/callback",
+        scope: "openid",
+        state: "state",
+        code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+        code_challenge_method: "S256",
+        prompt,
+      });
+      const authorization = await auth.handler(
+        new Request(`https://auth.example.com/api/auth/oauth2/authorize?${query}`, {
+          headers: { cookie },
+        }),
+      );
+      const page = new URL(authorization.headers.get("location") ?? "");
+      expect(page.pathname).toBe("/sign-in");
+
+      const signedIn = await signIn(auth, "evm", "evm", "1", 7, {
+        cookie,
+        oauthQuery: page.search.slice(1),
+      });
+      expect(signedIn.status).toBe(200);
+      const { url } = await signedIn.json<{ url: string }>();
+      expect(url).toMatch(/^https:\/\/client\.example\.com\/callback\?code=/);
+    }
   });
 
   it("signs in an EVM wallet to one account across networks and records the signed chain", async () => {

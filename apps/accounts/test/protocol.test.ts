@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { callbackCode, challenge, clientMetadata, randomValue } from "../src/protocol.ts";
+import { shortId } from "../src/utils.ts";
 
 const read = (query: string) =>
   callbackCode(new URLSearchParams(query), "abc", "https://issuer.example");
@@ -35,4 +36,13 @@ void test("rejects ambiguous, denied and mismatched responses before exchanging 
   ]) {
     assert.throws(() => read(query));
   }
+});
+
+void test("long IDs keep their prefix and both ends, and URLs stay whole", () => {
+  assert.equal(shortId(`acc_${"a".repeat(58)}bcdef0`), "acc_aaaaaa…bcdef0");
+  assert.equal(shortId(`pid_google_${"a".repeat(58)}bcdef0`), "pid_google_aaaaaa…bcdef0");
+  assert.equal(shortId("0x5f3a9b7c1d2e3f405162738495a6b7c8d9e0f1a2"), "0x5f3a9b…e0f1a2");
+  assert.equal(shortId("ada@example.com"), "ada@example.com");
+  const client = "https://accounts.example.com.evil.example/client.json";
+  assert.equal(shortId(client), client);
 });

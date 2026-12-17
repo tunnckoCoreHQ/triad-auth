@@ -263,6 +263,26 @@ export async function walletAccounts(database: TriadDatabase, userId: string) {
   });
 }
 
+// The OAuth provider reads the signed query of a pending authorization from every sign-in, but the
+// SIWX endpoint accepts only a message and a signature. Register this plugin after the provider.
+// Better Auth merges a returned body into the original one, so the field is deleted in place.
+export const walletAuthorizationQuery = {
+  id: "triad-wallet-authorization-query",
+  hooks: {
+    before: [
+      {
+        matcher: (context: HookEndpointContext) =>
+          context.path === "/siwx/verify" &&
+          isRecord(context.body) &&
+          typeof context.body.oauth_query === "string",
+        handler: createAuthMiddleware(async (ctx) => {
+          delete ctx.body.oauth_query;
+        }),
+      },
+    ],
+  },
+} satisfies BetterAuthPlugin;
+
 export async function walletAccountAddresses(
   database: TriadDatabase,
   userId: string,
