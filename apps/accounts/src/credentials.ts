@@ -1,16 +1,17 @@
-import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { startAuthentication } from "@simplewebauthn/browser";
 import { signWalletMessage } from "wallets/injected";
 import { passkeyPrfResult, signWithPrfWallet, walletPrfExtension } from "wallets/prf";
 import type { WalletFamily } from "wallets/profiles";
 
 import { account } from "./account";
+import { createPasskey } from "./passkey-keys";
 import { passkeyCancelled } from "./utils";
 
-export async function attachPasskey(name: string) {
+export async function attachPasskey(name: string, keyType: string) {
   const { options, state } = await account("/passkeys/options", "POST", { name }).then((response) =>
     response.json(),
   );
-  const response = await startRegistration({ optionsJSON: options }).catch(passkeyCancelled);
+  const response = await createPasskey(options, keyType);
 
   await account("/passkeys", "POST", { name, response, state });
 }

@@ -9,12 +9,14 @@ import { useState } from "react";
 import { passkeyKeyType, passkeyName, remove, type Passkey } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { EnableWallet } from "../../components/enable-wallet";
+import { KeyTypeSelect } from "../../components/key-type-select";
 import { PageTitle } from "../../components/page-title";
 import { Badge, Problem, useAction } from "../../components/panel";
 import { Row, ROW_LINK, Rows, SectionTitle } from "../../components/rows";
 import { Button } from "../../components/ui/button";
 import { attachPasskey } from "../../credentials";
 import { useDashboard } from "../../dashboard";
+import { AUTOMATIC } from "../../passkey-keys";
 import { formatDay } from "../../utils";
 
 export const Route = createFileRoute("/_dashboard/passkeys")({ component: Passkeys });
@@ -65,15 +67,18 @@ function Passkeys() {
 
 function AttachPasskey({ action }: { action: ReturnType<typeof useAction> }) {
   const [name, setName] = useState("");
+  const [keyType, setKeyType] = useState(AUTOMATIC);
 
   return (
     <section className="grid gap-3">
       <SectionTitle title="Attach a passkey" />
       <form
-        className="grid gap-3 sm:grid-cols-[minmax(0,24rem)_auto] sm:items-end sm:justify-start"
+        className="grid gap-3 sm:grid-cols-[minmax(0,20rem)_11rem_auto] sm:items-end sm:justify-start"
         onSubmit={(event) => {
           event.preventDefault();
-          void action.run("attach", () => attachPasskey(name.trim())).then(() => setName(""));
+          void action
+            .run("attach", () => attachPasskey(name.trim(), keyType))
+            .then(() => setName(""));
         }}
       >
         <Field className="grid gap-2">
@@ -90,6 +95,7 @@ function AttachPasskey({ action }: { action: ReturnType<typeof useAction> }) {
             className="border-rule bg-ink placeholder:text-muted/60 focus-visible:border-paper min-h-11 border px-3"
           />
         </Field>
+        <KeyTypeSelect value={keyType} onChange={setKeyType} />
         <Button
           type="submit"
           disabled={Boolean(action.pending)}
