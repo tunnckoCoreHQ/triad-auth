@@ -1,0 +1,23 @@
+{
+  "name": "triad-auth-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "turbo run build",
+    "check": "ultracite check --type-aware --type-check && turbo run check",
+    "fix": "ultracite fix --type-aware --type-check",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.0.3",
+    "@types/node": "catalog:types",
+    "alchemy": "0.94.0",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "tsrs": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:types",
+    "ultracite": "catalog:"
+  },
+  "packageManager": "pnpm@11.21.0"
+}

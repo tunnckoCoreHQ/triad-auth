@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "check": {},
+    "test": {},
+    "build": {
+      "env": ["VITE_AUTH_ORIGIN", "PUBLIC_ACCOUNTS_ORIGIN", "COMMIT_SHA"],
+      "outputs": ["dist/**"]
+    }
+  }
+}

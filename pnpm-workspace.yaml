@@ -1,0 +1,87 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true
+  sharp: true
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - "@cloudflare/workers-types@5.20260831.1"
+  - "@changesets/apply-release-plan@8.1.0"
+  - "@changesets/cli@3.0.2"
+  - "@changesets/git@4.0.1"
+  - "@changesets/read@1.0.1"
+  - "@astrojs/cloudflare@15.0.0-beta.6"
+  - astro@7.4.4-beta.0
+  - cf@1.0.0-rc.7
+  - "@turbo/darwin-64@2.11.7"
+  - "@turbo/darwin-arm64@2.11.7"
+  - "@turbo/linux-64@2.11.7"
+  - "@turbo/linux-arm64@2.11.7"
+  - "@turbo/windows-64@2.11.7"
+  - "@turbo/windows-arm64@2.11.7"
+  - turbo@2.11.7
+  - lucide-react@1.93.0
+
+catalogMode: prefer
+
+catalogs:
+  default:
+    astro: 7.4.4-beta.0
+    viem: 2.56.9
+    jose: 6.2.12
+    drizzle-orm: 0.45.4
+    drizzle-kit: 0.31.11
+    miniflare: 5.20261127.1-beta
+    vitest: 5.1.2
+    turbo: 2.11.7
+    zod: 4.6.5
+    emulate: 0.14.0
+    oxlint: 1.95.0
+    oxfmt: 0.71.0
+    tsrs: 7.1.0-beta.tsrs5
+    ultracite: 7.12.2
+    "@agentmail/agentid-better-auth": 0.1.1
+  types:
+    "@cloudflare/workers-types": 5.20260928.1
+    "@types/bun": 1.4.2
+    "@types/node": 24.19.0
+    typescript: 7.0.2
+  crypto:
+    "@noble/curves": 2.4.0
+    "@noble/hashes": 2.4.0
+    "@scure/base": 2.4.0
+    "@scure/bip32": 2.4.0
+    "@scure/btc-signer": 2.4.1
+  better-auth:
+    auth: 1.8.0-beta.11
+    "@better-auth/cimd": 1.8.0-beta.11
+    "@better-auth/core": 1.8.0-beta.11
+    "@better-auth/oauth-provider": 1.8.0-beta.11
+    "@better-auth/passkey": 1.8.0-beta.11
+    "better-auth": 1.8.0-beta.11
+
+overrides:
+  "side-channel": "npm:@socketregistry/side-channel@^1"
+  "safer-buffer": "npm:@socketregistry/safer-buffer@^1"
+  "safe-buffer": "npm:@socketregistry/safe-buffer@^1"
+  "object-assign": "npm:@socketregistry/object-assign@^1"
+  "isarray": "npm:@socketregistry/isarray@^1"
+  # One workerd for the whole workspace: cf and @cloudflare/vite-plugin pin different ones.
+  "workerd": "1.20261127.1"
+  "miniflare": "5.20261127.1-beta"
+  "is-unicode-supported": "npm:@socketregistry/is-unicode-supported@^1"
+  "yocto-spinner": "npm:@socketregistry/yocto-spinner@^1"
+  "shell-quote": "npm:shell-quote@^1"
+  "hasown": "npm:@socketregistry/hasown@^1"
+  "has-tostringtag": "npm:@socketregistry/has-tostringtag@^1"
+  "has-symbols": "npm:@socketregistry/has-symbols@^1"
+  "gopd": "npm:@socketregistry/gopd@^1"
+  "function-bind": "npm:@socketregistry/function-bind@^1"
+  "es-set-tostringtag": "npm:@socketregistry/es-set-tostringtag@^1"
+  "es-define-property": "npm:@socketregistry/es-define-property@^1"
+
+patchedDependencies:
+  "@better-auth/oauth-provider@1.8.0-beta.11": patches/@better-auth__oauth-provider@1.8.0-beta.11.patch

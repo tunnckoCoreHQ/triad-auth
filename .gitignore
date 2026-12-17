@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.turbo/
+.astro/
+.blume/
+.alchemy/
+.wrangler/
+.cloudflare/
+.env*
+.dev.vars*
+.output/
+.tanstack/
+*.tsbuildinfo
