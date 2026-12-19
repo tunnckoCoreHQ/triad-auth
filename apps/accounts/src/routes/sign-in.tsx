@@ -10,10 +10,12 @@ import { hasInjectedWallet } from "wallets/injected";
 import { WALLET_FAMILIES, WALLET_NAMES } from "wallets/profiles";
 
 import { AccountName } from "../components/account-name";
+import { KeyTypeSelect } from "../components/key-type-select";
 import { Badge, Panel, Row } from "../components/panel";
 import { Failure, Loading, Screen, useStep } from "../components/screen";
 import { Button } from "../components/ui/button";
 import { loadSessions, sourceName, type DeviceSession } from "../device-sessions";
+import { AUTOMATIC } from "../passkey-keys";
 import {
   continueAs,
   readSignInRequest,
@@ -154,7 +156,7 @@ function SignedInAccounts({
                   {step.pending === key && (
                     <LoaderCircle className="animate-spin" aria-hidden="true" />
                   )}
-                  {step.pending === key ? "Continuing" : "Continue"}
+                  Continue
                 </Button>
               ) : (
                 <p className="text-muted font-mono text-xs uppercase">
@@ -177,7 +179,7 @@ function Credentials({
   step: ReturnType<typeof useStep>;
 }) {
   const [username, setUsername] = useState("");
-  const [signing, setSigning] = useState(false);
+  const [keyType, setKeyType] = useState(AUTOMATIC);
   const passkeys = browserSupportsWebAuthn();
   const providers = SOCIAL_PROVIDERS.filter((provider) => supports(request, provider));
   const wallets = WALLET_FAMILIES.filter((family) => supports(request, family));
@@ -185,13 +187,12 @@ function Credentials({
   const passkey = supports(request, "passkey");
   const busy = Boolean(step.pending);
 
-  function label(key: string, idle: string, working: string) {
-    return step.pending === key ? (
+  function label(key: string, text: string) {
+    return (
       <>
-        <LoaderCircle className="animate-spin" aria-hidden="true" /> {working}
+        {step.pending === key && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+        {text}
       </>
-    ) : (
-      idle
     );
   }
 
@@ -222,11 +223,7 @@ function Credentials({
               disabled={busy}
               onClick={() => step.run(provider, () => signInWithProvider(request, provider))}
             >
-              {label(
-                provider,
-                IDENTITY_SOURCE_NAMES[provider],
-                `Opening ${IDENTITY_SOURCE_NAMES[provider]}`,
-              )}
+              {label(provider, IDENTITY_SOURCE_NAMES[provider])}
             </Button>
           ))}
         </div>
@@ -243,14 +240,9 @@ function Credentials({
                 variant="outline"
                 aria-label={`${WALLET_NAMES[family]} wallet`}
                 disabled={busy || missing.includes(family)}
-                onClick={() => {
-                  setSigning(false);
-                  return step.run(family, () =>
-                    signInWithWallet(request, family, () => setSigning(true)),
-                  );
-                }}
+                onClick={() => step.run(family, () => signInWithWallet(request, family))}
               >
-                {label(family, WALLET_NAMES[family], signing ? "Signing" : "Checking")}
+                {label(family, WALLET_NAMES[family])}
               </Button>
             ))}
           </div>
@@ -275,13 +267,13 @@ function Credentials({
             disabled={busy}
             onClick={() => step.run("passkey", () => signInWithPasskey(request))}
           >
-            {label("passkey", "Passkey", "Checking passkey")}
+            {label("passkey", "Passkey")}
           </Button>
           <form
-            className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
+            className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]"
             onSubmit={(event) => {
               event.preventDefault();
-              void step.run("register", () => registerPasskey(request, username));
+              void step.run("register", () => registerPasskey(request, username, keyType));
             }}
           >
             <Field className="grid gap-2">
@@ -303,8 +295,9 @@ function Credentials({
                 className="border-rule bg-ink placeholder:text-muted/60 focus-visible:border-paper min-h-11 border px-3"
               />
             </Field>
-            <Button type="submit" variant="outline" disabled={busy}>
-              {label("register", "Create passkey account", "Creating passkey")}
+            <KeyTypeSelect value={keyType} onChange={setKeyType} />
+            <Button type="submit" variant="outline" disabled={busy} className="sm:col-span-2">
+              {label("register", "Create passkey account")}
             </Button>
           </form>
         </div>

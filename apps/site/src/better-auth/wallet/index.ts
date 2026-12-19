@@ -20,7 +20,11 @@ import {
   walletRequest as walletRequestTable,
 } from "../drizzle-schema";
 import type { TriadEnv } from "../env";
-import { isIdentityPasskey, storedPasskeyPublicKeyBytes } from "../identity/passkey-public-key";
+import {
+  isIdentityPasskey,
+  storedPasskeyAlgorithm,
+  storedPasskeyPublicKeyBytes,
+} from "../identity/passkey-public-key";
 import {
   canAttachCredentials,
   isSocialProvider,
@@ -419,6 +423,7 @@ export async function listAccountPasskeys(env: TriadEnv, accountId: string) {
       return {
         id: passkey.id,
         name: passkey.name,
+        algorithm: storedPasskeyAlgorithm(passkey.publicKey),
         backedUp: passkey.backedUp,
         createdAt: passkey.createdAt,
         role: identity ? "identity" : "attached",
@@ -516,6 +521,29 @@ async function createWalletRequest(request: Request, env: TriadEnv, auth: Wallet
     signing_message: signingMessage,
     expires_at: expiresAt.toISOString(),
   });
+}
+
+// The wallets that every app of an account shares. The browser derives them, so nothing is stored.
+export async function createPasskeyWalletOptions(
+  env: TriadEnv,
+  accountId: string,
+  credentialId: string,
+) {
+  const passkey = await passkeyById(triadDatabase(env.DB), accountId, credentialId);
+  if (!passkey?.walletCapable) {
+    invalid("Selected Passkey has no Wallet Capability");
+  }
+
+  return {
+    options: await generateAuthenticationOptions({
+      rpID: new URL(env.AUTH_ORIGIN).hostname,
+      userVerification: "required",
+      allowCredentials: [
+        { id: passkey.credentialID, transports: webAuthnTransports(passkey.transports) },
+      ],
+    }),
+    prf_salt: await walletPrfSaltBase64Url("account", accountId),
+  };
 }
 
 export async function createWalletCapabilityRequest(
@@ -928,6 +956,27 @@ export async function completeWalletCapabilityRequest(
   }
 
   return { wallet_capable: true };
+}
+
+// The address record stays, so the same passkey proves the same wallet when it is enabled again.
+export async function disableWalletCapability(
+  env: TriadEnv,
+  accountId: string,
+  credentialId: string,
+) {
+  const updated = await triadDatabase(env.DB)
+    .update(passkeyTable)
+    .set({ walletCapable: false })
+    .where(
+      and(
+        eq(passkeyTable.id, credentialId),
+        eq(passkeyTable.userId, accountId),
+        eq(passkeyTable.walletCapable, true),
+      ),
+    );
+  if (updated.meta.changes !== 1) {
+    invalid("Selected Passkey has no Wallet Capability");
+  }
 }
 
 export async function handleWalletBrokerRequest(

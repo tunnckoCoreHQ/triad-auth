@@ -12,19 +12,27 @@ const sessions = z.object({
       createdAt: z.iso.datetime(),
       expiresAt: z.iso.datetime(),
       current: z.boolean(),
-      userAgent: z.string().nullable(),
-      ipAddress: z.string().nullable(),
+      device: z.string().nullable(),
     }),
   ),
 });
 const apps = z.object({
-  apps: z.array(z.object({ id, name: z.string(), scopes: z.array(z.string()) })),
+  apps: z.array(
+    z.object({
+      id,
+      name: z.string(),
+      pairwiseSub: z.string(),
+      scopes: z.array(z.string()),
+      approvedAt: z.iso.datetime(),
+    }),
+  ),
 });
 const passkeys = z.object({
   passkeys: z.array(
     z.object({
       id,
       name: z.string().nullable(),
+      algorithm: z.string(),
       backedUp: z.boolean(),
       createdAt: z.iso.datetime().nullable(),
       role: z.enum(["identity", "attached"]),
@@ -74,6 +82,14 @@ export const operations = [
     summary: "End one session and delete the tokens it issued",
     method: "DELETE",
     path: "/sessions/{id}",
+    scope: "sessions:revoke",
+    status: 204,
+  },
+  {
+    name: "revokeOtherSessions",
+    summary: "End every session except the one that issued the token",
+    method: "DELETE",
+    path: "/sessions",
     scope: "sessions:revoke",
     status: 204,
   },
@@ -170,6 +186,14 @@ export const operations = [
     }),
   },
   {
+    name: "disableWalletCapability",
+    summary: "Turn off the wallet of a passkey, so no app can ask for it",
+    method: "DELETE",
+    path: "/passkeys/{id}/wallet",
+    scope: "passkeys:write",
+    status: 204,
+  },
+  {
     name: "listWallets",
     summary: "List the attached wallets and the one each app sees",
     method: "GET",
@@ -177,6 +201,16 @@ export const operations = [
     scope: "wallets:read",
     status: 200,
     output: wallets,
+  },
+  {
+    name: "openPasskeyWallet",
+    summary:
+      "Start to see the wallets of a passkey that all apps share: returns the WebAuthn request options and the PRF salt",
+    method: "POST",
+    path: "/wallets/passkeys/{id}/options",
+    scope: "wallets:read",
+    status: 200,
+    output: z.object({ options: webAuthnJson, prf_salt: z.string() }),
   },
   {
     name: "createWalletNonce",

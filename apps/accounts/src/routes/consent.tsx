@@ -1,20 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { isAccountScope } from "identity/account-scopes";
-import {
-  DISCLOSURE_CLAIMS,
-  isDisclosureScope,
-  type OptionalDisclosureScope,
-} from "identity/disclosures";
+import { DISCLOSURE_CLAIMS, isDisclosureScope } from "identity/disclosures";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AccountName } from "../components/account-name";
 import { AddressSelect } from "../components/address-select";
 import { LongId } from "../components/long-id";
+import { ScopeList } from "../components/scope-list";
 import { Failure, Loading, Screen, useStep } from "../components/screen";
 import { Button } from "../components/ui/button";
 import { decide, loadConsent, type ConsentRequest } from "../consent";
-import { PROFILE_TEXT, permissionLines } from "../disclosure-text";
 import { inspectOAuthQuery, type OAuthRequest } from "../oauth-query";
 
 export const Route = createFileRoute("/consent")({ component: Consent });
@@ -82,10 +77,6 @@ function Review({
 }) {
   const step = useStep();
   const { name } = consent.client;
-  const profile = request.scopes.filter(
-    (scope): scope is OptionalDisclosureScope => scope !== "openid" && isDisclosureScope(scope),
-  );
-  const permissions = request.scopes.filter(isAccountScope);
   const claims = request.scopes.flatMap((scope) =>
     isDisclosureScope(scope) ? DISCLOSURE_CLAIMS[scope] : [],
   );
@@ -127,30 +118,7 @@ function Review({
           </div>
         )}
 
-        {request.scopes.includes("openid") && (
-          <div className="border-rule grid gap-3 border-t pt-4">
-            <h2 className="font-mono text-[0.7rem] tracking-widest uppercase">{name} will see</h2>
-            <ul className="grid gap-2">
-              <li>
-                <span className="font-semibold">Your IDs</span>
-                <span className="text-muted">
-                  {" "}
-                  — one only for this app, your Triad account ID and your sign-in source ID
-                </span>
-              </li>
-              {profile.map((scope) => {
-                const [label, text] = PROFILE_TEXT[scope];
-
-                return (
-                  <li key={scope}>
-                    <span className="font-semibold">{label}</span>
-                    <span className="text-muted"> — {text}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
+        <ScopeList scopes={request.scopes} sees={`${name} will see`} can={`${name} can`} />
 
         {chooseWallet && (
           <div className="grid gap-2">
@@ -163,20 +131,6 @@ function Review({
               pending={busy}
               onChange={onWallet}
             />
-          </div>
-        )}
-
-        {permissions.length > 0 && (
-          <div className="border-rule grid gap-3 border-t pt-4">
-            <h2 className="font-mono text-[0.7rem] tracking-widest uppercase">{name} can</h2>
-            <ul className="grid gap-2">
-              {permissionLines(permissions).map(([area, text]) => (
-                <li key={area}>
-                  <span className="font-semibold">{area}</span>
-                  <span className="text-muted"> — {text}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         )}
 

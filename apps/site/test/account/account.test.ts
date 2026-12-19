@@ -113,6 +113,21 @@ async function setup() {
   return { send, anonymous, clientId, database };
 }
 
+it("ends every other session of the account, and only of that account", async () => {
+  const { send, database } = await setup();
+  const expiresAt = new Date(Date.now() + 60_000);
+  await database
+    .insert(session)
+    .values(
+      ["phone", "tablet"].map((id) => ({ id, userId: "alice", token: `${id}-secret`, expiresAt })),
+    );
+
+  expect((await send("/sessions", { scope: "sessions:read" }, "DELETE")).status).toBe(403);
+  expect((await send("/sessions", { scope: "sessions:revoke" }, "DELETE")).status).toBe(204);
+  const left = await database.select({ id: session.id }).from(session).orderBy(session.id);
+  expect(left).toEqual([{ id: "alice" }, { id: "bob" }]);
+});
+
 it("checks audience, scope, session ownership and revocation", async () => {
   const { send, database } = await setup();
   const scope = "sessions:read";
@@ -124,8 +139,7 @@ it("checks audience, scope, session ownership and revocation", async () => {
       {
         id: "alice",
         current: true,
-        userAgent: null,
-        ipAddress: null,
+        device: null,
         createdAt: expect.any(String),
         expiresAt: expect.any(String),
       },
@@ -144,7 +158,15 @@ it("revokes only the caller's consent, including for device tokens without sid",
   const { send, database, clientId } = await setup();
   const claims = { scope: "apps:read", sid: undefined };
   expect(await (await send("/apps", claims)).json()).toEqual({
-    apps: [{ id: clientId, name: "Accounts", scopes: ACCOUNT_SCOPES }],
+    apps: [
+      {
+        id: clientId,
+        name: "Accounts",
+        pairwiseSub: expect.stringMatching(/^pws_[0-9a-f]{64}$/),
+        scopes: ACCOUNT_SCOPES,
+        approvedAt: expect.any(String),
+      },
+    ],
   });
   expect(
     (await send(`/apps/${encodeURIComponent(clientId)}`, { scope: "apps:revoke" }, "DELETE"))
@@ -192,7 +214,7 @@ it("publishes Better Auth and account operations and keeps account tokens off th
                   sessions: {
                     items: {
                       properties: {
-                        userAgent: { type: ["string", "null"] },
+                        device: { type: ["string", "null"] },
                       },
                     },
                   },

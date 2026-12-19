@@ -131,7 +131,10 @@ export function createWorker<Configuration>(services: WorkerServices<Configurati
         return secured;
       };
       if (request.method === "OPTIONS") {
-        return respond(new Response(null, { status: 204 }));
+        // Browsers ask before each call from Accounts. Two hours is the longest Chrome remembers.
+        return respond(
+          new Response(null, { status: 204, headers: { "access-control-max-age": "7200" } }),
+        );
       }
       if (within(accountPath)) {
         return respond(await handleAccountRequest(request, env, await getAuth(env)));

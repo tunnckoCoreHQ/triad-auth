@@ -177,7 +177,6 @@ function siwxMessage(family: WalletFamily, signer: WalletSigner, nonce: string):
 export async function signWalletMessage(
   family: WalletFamily,
   nonce: () => Promise<string>,
-  onSign?: () => void,
 ): Promise<{ message: string; signature: string }> {
   const signer = await (family === "evm"
     ? evmSigner()
@@ -185,7 +184,6 @@ export async function signWalletMessage(
       ? solanaSigner()
       : bitcoinSigner());
   const message = siwxMessage(family, signer, await nonce());
-  onSign?.();
 
   return { message, signature: await signer.sign(message) };
 }

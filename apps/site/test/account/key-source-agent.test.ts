@@ -193,7 +193,15 @@ it(
     }>();
     expect(sessions.sessions).toEqual([expect.objectContaining({ current: true })]);
     await expect((await call(issuer, token, "GET", "/apps")).json()).resolves.toEqual({
-      apps: [{ id: CLIENT_ID, name: "Key Agent", scopes: ALL_SCOPES.split(" ") }],
+      apps: [
+        {
+          id: CLIENT_ID,
+          name: "Key Agent",
+          pairwiseSub: expect.stringMatching(/^pws_[0-9a-f]{64}$/),
+          scopes: ALL_SCOPES.split(" "),
+          approvedAt: expect.any(String),
+        },
+      ],
     });
     const readOnly = await issueToken(issuer, firstSession, "sessions:read");
     expect((await call(issuer, readOnly, "GET", "/apps")).status).toBe(403);

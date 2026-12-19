@@ -44,6 +44,7 @@ catalogs:
     tsrs: 7.1.0-beta.tsrs5
     ultracite: 7.12.2
     "@agentmail/agentid-better-auth": 0.1.1
+    "@simplewebauthn/server": 14.0.3
     "@modelcontextprotocol/server": 2.5.0
     "@modelcontextprotocol/client": 2.5.0
   types:
@@ -66,6 +67,8 @@ catalogs:
     "better-auth": 1.8.0-beta.11
 
 overrides:
+  # Version 13, which this beta asks for, cannot verify ML-DSA passkeys.
+  "@better-auth/passkey>@simplewebauthn/server": "catalog:"
   "side-channel": "npm:@socketregistry/side-channel@^1"
   "safer-buffer": "npm:@socketregistry/safer-buffer@^1"
   "safe-buffer": "npm:@socketregistry/safe-buffer@^1"
@@ -84,3 +87,4 @@ overrides:
 
 patchedDependencies:
   "@better-auth/oauth-provider@1.8.0-beta.11": patches/@better-auth__oauth-provider@1.8.0-beta.11.patch
+  "@better-auth/passkey@1.8.0-beta.11": patches/@better-auth__passkey@1.8.0-beta.11.patch

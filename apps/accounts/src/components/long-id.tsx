@@ -3,9 +3,17 @@ import { useEffect, useState } from "react";
 
 import { shortId } from "../utils";
 
-export function LongId({ value, label }: { value: string; label: string }) {
+export function LongId({
+  value,
+  label,
+  whole = false,
+}: {
+  value: string;
+  label: string;
+  // Shows every character where there is room for it.
+  whole?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
-  const short = shortId(value);
 
   useEffect(() => {
     if (!copied) {
@@ -19,7 +27,8 @@ export function LongId({ value, label }: { value: string; label: string }) {
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-1">
       <code title={value} className="min-w-0 font-mono text-sm [overflow-wrap:anywhere]">
-        {short}
+        {whole && <span className="max-sm:hidden">{value}</span>}
+        <span className={whole ? "sm:hidden" : undefined}>{shortId(value)}</span>
       </code>
       <button
         type="button"

@@ -9,7 +9,9 @@ import { disclosedWallet, walletAccounts } from "../better-auth/identity/siwx";
 import { canAttachCredentials, isWalletProvider } from "../better-auth/identity/subjects";
 import {
   completeWalletCapabilityRequest,
+  createPasskeyWalletOptions,
   createWalletCapabilityRequest,
+  disableWalletCapability as disablePasskeyWallet,
   listAccountPasskeys,
 } from "../better-auth/wallet";
 import { type Principal, scopes } from "./authorize";
@@ -100,6 +102,12 @@ export async function enableWalletCapability(
   return new Response(null, { status: 204 });
 }
 
+export async function disableWalletCapability({ env, principal }: AccountContext, id: string) {
+  await disablePasskeyWallet(env, principal.userId, id);
+
+  return new Response(null, { status: 204 });
+}
+
 async function sharedWallets(db: TriadDatabase, userId: string) {
   const grants = await db
     .select({ app: oauthClient.clientId, name: oauthClient.name, scopes: oauthConsent.scopes })
@@ -136,6 +144,10 @@ export async function listWallets({ db, principal }: AccountContext) {
     attachable: canAttachCredentials(owner?.provider),
     shared,
   });
+}
+
+export async function openPasskeyWallet({ env, principal }: AccountContext, id: string) {
+  return Response.json(await createPasskeyWalletOptions(env, principal.userId, id));
 }
 
 export async function createWalletNonce({ issuer }: AccountContext) {

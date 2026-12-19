@@ -6,7 +6,11 @@ import { toHex } from "viem";
 import { base64UrlDecode, base64UrlEncode, isRecord } from "../../utils";
 import { accountsOrigin } from "../auth";
 import type { TriadEnv } from "../env";
-import { canonicalPasskeyPublicKey, isIdentityPasskey } from "./passkey-public-key";
+import {
+  canonicalPasskeyPublicKey,
+  isIdentityPasskey,
+  PASSKEY_ALGORITHMS,
+} from "./passkey-public-key";
 import {
   canonicalPasskeyUsername,
   createPasskeyUsernameGenerator,
@@ -110,6 +114,7 @@ export function createPasskeyAuthentication(
     },
     registration: {
       requireSession: false,
+      supportedAlgorithmIDs: PASSKEY_ALGORITHMS,
       resolveUser: async ({ ctx, context }) => {
         let username: string;
         try {

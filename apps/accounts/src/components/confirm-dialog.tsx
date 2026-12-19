@@ -10,12 +10,13 @@ import {
 import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ReauthenticateError, signIn } from "../auth";
+import { ReauthenticateError } from "../account";
+import { signIn } from "../auth";
+import { useDashboard } from "../dashboard";
 import { Button, buttonVariants } from "./ui/button";
 
 type Props = {
   id: string;
-  open: boolean;
   trigger: ReactNode;
   label: string;
   title: string;
@@ -29,7 +30,6 @@ type Props = {
 
 export function ConfirmDialog({
   id,
-  open,
   trigger,
   label,
   title,
@@ -40,8 +40,10 @@ export function ConfirmDialog({
   variant = "outline",
   onConfirm,
 }: Props) {
+  const { reopen } = useDashboard();
+
   return (
-    <AlertDialog defaultOpen={open} pendingAnnouncement={pending}>
+    <AlertDialog defaultOpen={reopen === id} pendingAnnouncement={pending}>
       <AlertDialogTrigger className={buttonVariants({ variant })} aria-label={label}>
         {trigger}
       </AlertDialogTrigger>
@@ -67,7 +69,10 @@ export function ConfirmDialog({
                   Cancel
                 </AlertDialogClose>
                 {state.error instanceof ReauthenticateError ? (
-                  <Button data-agent-confirm={confirm} onClick={() => signIn("login", `/#${id}`)}>
+                  <Button
+                    data-agent-confirm={confirm}
+                    onClick={() => signIn("login", `${location.pathname}${location.search}#${id}`)}
+                  >
                     Sign in again
                   </Button>
                 ) : (
