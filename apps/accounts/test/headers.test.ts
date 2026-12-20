@@ -29,3 +29,10 @@ void test("the policy allows the stage issuer and keeps popups working", () => {
   );
   assert.ok(headers.indexOf("/*") < headers.indexOf("/consent"));
 });
+
+void test("the issuer may keep the client metadata for 5 minutes", () => {
+  assert.match(
+    securityHeaders(html, "https://triad-auth.wgw.lol"),
+    /\/client\.json\n {2}Cache-Control: public, max-age=300\n/,
+  );
+});

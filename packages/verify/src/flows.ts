@@ -112,6 +112,10 @@ export async function installWallet(tab: Tab, owner: PrivateKeyAccount): Promise
 export async function deleteSignedInAccounts(context: BrowserContext, stage: Stage) {
   const tokens = new Set<string>();
   for (const page of await context.pages()) {
+    // The tokens live in the storage of Accounts, which a tab on another origin cannot read.
+    if (!page.url().startsWith(stage.accounts)) {
+      await page.goto(`${stage.accounts}/client.json`).catch(() => undefined);
+    }
     const found = await page
       .evaluate(() =>
         Object.keys(sessionStorage)
