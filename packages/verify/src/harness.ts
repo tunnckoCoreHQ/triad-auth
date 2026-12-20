@@ -295,9 +295,24 @@ export class Suite {
     return result;
   }
 
-  // Saves a screenshot of a screen as it looks, for the report.
+  // Saves screenshots of a screen on a phone and on a desktop, for the report. Only the size
+  // changes: changing the mobile or touch emulation would reload the page and lose its state.
   async view(tab: Tab, label: string): Promise<void> {
-    this.shots.push([label, await this.shot(tab, label, true)]);
+    const before = tab.page.viewport() ?? desktop;
+    for (const [size, { width, height, deviceScaleFactor }] of [
+      ["phone", phone],
+      ["desktop", desktop],
+    ] as const) {
+      await tab.page.setViewport({
+        ...before,
+        width,
+        height,
+        deviceScaleFactor: deviceScaleFactor ?? 1,
+      });
+      await sleep(300);
+      this.shots.push([`${label} on a ${size}`, await this.shot(tab, `${label} ${size}`, true)]);
+    }
+    await tab.page.setViewport(before);
   }
 
   // Saves a screenshot of what the tab shows and returns its file name.
