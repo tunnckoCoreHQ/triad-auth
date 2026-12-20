@@ -107,6 +107,7 @@ jobs:
       - uses: ./.depot/actions/verify
         with:
           commit: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.VERIFY_COMMENT_TOKEN }}
       - if: always()
         uses: ./.depot/actions/verify-report
         with:

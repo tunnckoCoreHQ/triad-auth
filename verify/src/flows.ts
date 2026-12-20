@@ -107,23 +107,34 @@ export async function installWallet(tab: Tab, owner: PrivateKeyAccount): Promise
   }, owner.address);
 }
 
-// After a failed step: deletes the account that each open tab of the context is signed in to.
+// After a failed step: deletes every account that the tabs of the context signed in to. Accounts
+// keeps a token for each of them.
 export async function deleteSignedInAccounts(context: BrowserContext, stage: Stage) {
+  const tokens = new Set<string>();
   for (const page of await context.pages()) {
-    const token = await page
-      .evaluate(() => sessionStorage.getItem("triad.access"))
-      .catch(() => null);
-    if (token) {
-      const response = await fetch(`${stage.issuer}/api/account`, {
-        method: "DELETE",
-        headers: { authorization: `Bearer ${token}` },
-      }).catch((error: unknown) => error);
-      if (response instanceof Response && response.ok) {
-        ledger.deleted += 1;
+    const found = await page
+      .evaluate(() =>
+        Object.keys(sessionStorage)
+          .filter((key) => key === "triad.access" || key.startsWith("triad.access."))
+          .map((key) => sessionStorage.getItem(key) ?? ""),
+      )
+      .catch(() => []);
+    for (const token of found) {
+      if (token) {
+        tokens.add(token);
       }
-      console.log(
-        `cleanup: DELETE /api/account ${response instanceof Response ? response.status : String(response)}`,
-      );
     }
+  }
+  for (const token of tokens) {
+    const response = await fetch(`${stage.issuer}/api/account`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${token}` },
+    }).catch((error: unknown) => error);
+    if (response instanceof Response && response.ok) {
+      ledger.deleted += 1;
+    }
+    console.log(
+      `cleanup: DELETE /api/account ${response instanceof Response ? response.status : String(response)}`,
+    );
   }
 }

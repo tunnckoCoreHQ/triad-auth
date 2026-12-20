@@ -76,6 +76,7 @@ console.log(`${version} against ${stage.issuer} and ${stage.accounts}`);
 
 const rows: string[] = [];
 const failures: string[] = [];
+const sheets: string[] = [];
 let steps = 0;
 for (const [run, file, proof] of proofs) {
   const context = await browser.createBrowserContext();
@@ -97,12 +98,21 @@ for (const [run, file, proof] of proofs) {
   }
   if (suite.shots.length) {
     await contactSheet(browser, suite, `${output}/shots/${suite.name}.jpg`);
+    sheets.push(
+      `**${suite.name}**`,
+      "",
+      `![Each step of ${suite.name}](shots/${suite.name}.jpg)`,
+      "",
+    );
   }
 }
 await browser.close();
 
 const host = new URL(stage.issuer).host;
-const summary = `${version} · ${steps} steps, each with a screenshot · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses`;
+const limits = ledger.limited
+  ? ` (${[...new Set(ledger.limitedRequests)].map((request) => `\`${request}\``).join(", ")})`
+  : "";
+const summary = `${version} · ${steps} steps, each with a screenshot · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits}`;
 writeFileSync(
   `${output}/report.md`,
   [
@@ -116,6 +126,11 @@ writeFileSync(
     "| | Proof | Steps | Time |",
     "| --- | --- | --- | --- |",
     ...rows,
+    "",
+    "<details><summary>Screenshots of every step</summary>",
+    "",
+    ...sheets,
+    "</details>",
     "",
     "The `verify` artifact of the job has a screenshot of each step and a sheet for each proof.",
     "",
@@ -132,7 +147,7 @@ function explain(name: string, file: string, failure: Failure): string {
   if (pageError) {
     hint = "The page threw an error. Fix it first; the step may pass once it is gone.";
   } else if (ledger.limited > 0) {
-    hint = `The issuer rate-limited ${ledger.limited} responses. Check the limits in apps/site/src/better-auth/configuration.ts and the pacing in verify/src/harness.ts.`;
+    hint = `The issuer rate-limited ${[...new Set(ledger.limitedRequests)].join(", ")}. Check the limits in apps/site/src/better-auth/configuration.ts and the pacing in verify/src/harness.ts.`;
   } else if (status) {
     hint = `The issuer answered HTTP ${status}. Find that request in the issuer logs of the stage.`;
   } else if (/signature|receipt|envelope/i.test(failure.error)) {
@@ -149,6 +164,7 @@ function explain(name: string, file: string, failure: Failure): string {
     "```text",
     `error: ${failure.error.slice(0, 600)}`,
     `page: ${failure.url.slice(0, 200)}`,
+    `alert: ${failure.alerts.slice(0, 400) || "none"}`,
     `shows: ${failure.text}`,
     `page errors: ${failure.pageErrors.join("; ").slice(0, 400) || "none"}`,
     "```",

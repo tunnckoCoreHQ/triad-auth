@@ -32,7 +32,10 @@ const gaps = { signUp: 7_000, signIn: 3_500, client: 13_000 };
 const lastRequests = new Map<keyof typeof gaps, number>();
 
 // What the run did, for its report.
-export const ledger = { made: 0, deleted: 0, limited: 0 };
+const limitedRequests: string[] = [];
+export const ledger = { made: 0, deleted: 0, limited: 0, limitedRequests };
+// The longest wait that a rate-limited response asked for, in seconds.
+let retryAfter = 0;
 
 export async function pace(kind: keyof typeof gaps): Promise<void> {
   const wait = (lastRequests.get(kind) ?? 0) + gaps[kind] - Date.now();
@@ -54,6 +57,12 @@ export class Tab {
     page.on("response", (response) => {
       if (response.status() === 429) {
         ledger.limited += 1;
+        ledger.limitedRequests.push(
+          `${response.request().method()} ${new URL(response.url()).pathname}`,
+        );
+        const headers = response.headers();
+        const seconds = Number(headers["x-retry-after"] ?? headers["retry-after"]);
+        retryAfter = Math.max(retryAfter, Number.isFinite(seconds) ? seconds : 60);
       }
     });
   }
@@ -214,6 +223,7 @@ export type Failure = {
   error: string;
   url: string;
   text: string;
+  alerts: string;
   pageErrors: string[];
   screenshot: string;
 };
@@ -239,11 +249,24 @@ export class Suite {
     return Tab.open(context, viewport);
   }
 
-  // Runs one step, then saves a screenshot of the tab as its proof.
+  // Runs one step, then saves a screenshot of the tab as its proof. All requests come from one
+  // address, so when the issuer rate-limits one of them, the step runs once more after the window.
   async step<T>(tab: Tab, label: string, action: () => Promise<T>): Promise<T> {
     let result: T;
+    const limited = ledger.limited;
     try {
-      result = await action();
+      try {
+        result = await action();
+      } catch (error) {
+        if (ledger.limited === limited) {
+          throw error;
+        }
+        const wait = Math.min(Math.max(retryAfter, 1), 70);
+        console.log(`retry  ${this.name}: ${label}, after ${wait} s for the rate limit`);
+        retryAfter = 0;
+        await sleep((wait + 1) * 1_000);
+        result = await action();
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.failure = {
@@ -251,8 +274,17 @@ export class Suite {
         error: message,
         url: tab.page.url(),
         text: (await tab.text().catch(() => "")).replaceAll(/\s*\n\s*/g, " | ").slice(0, 400),
+        alerts: await tab.page
+          .$$eval("[role=alert]", (nodes) =>
+            nodes
+              .map((node) =>
+                node instanceof HTMLElement ? node.innerText : (node.textContent ?? ""),
+              )
+              .join(" | "),
+          )
+          .catch(() => ""),
         pageErrors: tab.errors,
-        screenshot: await this.shot(tab, `FAILED ${label}`).catch(() => ""),
+        screenshot: await this.shot(tab, `FAILED ${label}`, true).catch(() => ""),
       };
       throw new Error(`${this.name}: ${label}: ${message}`, { cause: error });
     }
@@ -263,11 +295,12 @@ export class Suite {
   }
 
   // Saves a screenshot of what the tab shows and returns its file name.
-  async shot(tab: Tab, label: string): Promise<string> {
+  async shot(tab: Tab, label: string, fullPage = false): Promise<string> {
     const name = `${String(this.shots.length + 1).padStart(2, "0")}-${label.replaceAll(/\W+/g, "-")}.jpg`;
     await tab.page.screenshot({
       path: `${this.directory}/${name}`,
       quality: 80,
+      fullPage,
     });
 
     return name;

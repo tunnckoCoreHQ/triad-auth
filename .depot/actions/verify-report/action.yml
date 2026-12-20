@@ -1,10 +1,13 @@
 name: Report the live verification
-description: Writes the report of the verify action into the live verification comment of the pull request. CI keeps one such comment per pull request and edits it in place.
+description: Writes the report of the verify action into a comment on the pull request. CI keeps one comment per marker and pull request and edits it in place.
 
 inputs:
   pr:
     description: The pull request that gets the report.
     required: true
+  marker:
+    description: Tells this comment apart from the other comments of CI.
+    default: triad-auth-verify
 
 runs:
   using: composite
@@ -16,13 +19,14 @@ runs:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
         PR: ${{ inputs.pr }}
+        MARKER: ${{ inputs.marker }}
       run: |
         report="$RUNNER_TEMP/verify/report.md"
         if [ ! -f "$report" ]; then
           mkdir -p "$RUNNER_TEMP/verify"
           printf '### ❌ Live verification did not finish\n\nThe job log tells why.\n' > "$report"
         fi
-        marker='<!-- triad-auth-verify -->'
+        marker="<!-- $MARKER -->"
         ids=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
           --jq ".[] | select(.user.type == \"Bot\" and (.body | startswith(\"$marker\"))) | .id")
         id=${ids%%$'\n'*}
