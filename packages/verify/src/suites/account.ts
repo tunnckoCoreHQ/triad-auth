@@ -31,7 +31,9 @@ export async function account(suite: Suite): Promise<void> {
     await tab.at("/consent");
     await tab.see("Approve");
   });
+  await suite.view(tab, "the consent screen");
   await suite.step(tab, "the account approves consent", () => approve(tab));
+  await suite.view(tab, "the overview");
 
   await suite.step(tab, "the passkey wallet turns on", async () => {
     await tab.section("/passkeys");
@@ -39,6 +41,7 @@ export async function account(suite: Suite): Promise<void> {
     // A passkey with a wallet links to it.
     await tab.untilIn(40_000, () => document.querySelector('main li a[href^="/wallets/"]'));
   });
+  await suite.view(tab, "the passkeys page");
 
   await suite.step(tab, "a second app gets a valid wallet signature and receipt", async () => {
     const app = await registerClient(stage, {
@@ -56,6 +59,7 @@ export async function account(suite: Suite): Promise<void> {
     });
     await tab.goto(`${stage.accounts}/wallet/authorize?${request}`);
     await tab.see(message);
+    await suite.view(tab, "the wallet request");
     await tab.press("Authorize and sign");
     await tab.until(() => location.host === "example.com");
     await checkWalletResult(stage, app, new URL(tab.page.url()), message);
@@ -92,6 +96,7 @@ export async function account(suite: Suite): Promise<void> {
       throw new Error(`the wallet signed for ${signed.split("\n")[0]}`);
     }
   });
+  await suite.view(tab, "the wallets page");
 
   await suite.step(tab, "a CLI is approved by device code", () => approveCli(stage, tab));
 

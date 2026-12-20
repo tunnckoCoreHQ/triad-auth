@@ -55,6 +55,7 @@ export async function severalAccounts(suite: Suite): Promise<void> {
     });
   }
 
+  await suite.view(tab, "the sign-in page with four signed-in accounts");
   await suite.step(tab, "the browser continues as account 2", async () => {
     await continueAs(names[1] ?? "");
     await tab.until(

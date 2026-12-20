@@ -61,6 +61,7 @@ export async function sessions(suite: Suite): Promise<void> {
       await me.see(`${index + 1} selected`);
     }
   });
+  await suite.view(me, "the sessions page with two sessions selected");
   await suite.step(me, "the two selected sessions end", async () => {
     await me.press("End 2 sessions", "main");
     await me.page.waitForSelector("[role=alertdialog]", { visible: true });

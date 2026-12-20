@@ -45,6 +45,7 @@ jobs:
     runs-on: depot-ubuntu-24.04-4
     outputs:
       deployed: ${{ steps.preview.outputs.current }}
+      verify: ${{ steps.preview.outputs.verify }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,6 +61,8 @@ jobs:
         run: |
           current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
           if [[ "$current" == "$EXPECTED" ]]; then echo current=true >> "$GITHUB_OUTPUT"; fi
+          verify=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' | bash scripts/ci/verify-needed.sh)
+          echo "verify=$verify" >> "$GITHUB_OUTPUT"
       - if: steps.preview.outputs.current == 'true'
         run: pnpm exec alchemy deploy --stage "$STAGE"
         env:
@@ -91,9 +94,10 @@ jobs:
             Accounts — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
 
   # Proves in headless Chromium that the preview of this commit works end to end. Required to merge.
+  # A pull request that changes only docs, CI files or Markdown files skips it.
   verify:
     needs: [check, test, preview]
-    if: needs.preview.outputs.deployed == 'true'
+    if: needs.preview.outputs.deployed == 'true' && needs.preview.outputs.verify == 'true'
     permissions:
       contents: read
       pull-requests: write

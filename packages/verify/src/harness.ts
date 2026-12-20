@@ -233,8 +233,9 @@ export class Suite {
   readonly stage: Stage;
   readonly context: BrowserContext;
   readonly directory: string;
-  // Screenshots of the steps that passed, as [label, file] in the suite's folder.
+  // Screenshots of screens, as [label, file] in the suite's folder. The checks are the proof.
   readonly shots: Array<[string, string]> = [];
+  steps = 0;
   failure: Failure | undefined;
 
   constructor(name: string, stage: Stage, context: BrowserContext, output: string) {
@@ -249,7 +250,7 @@ export class Suite {
     return Tab.open(context, viewport);
   }
 
-  // Runs one step, then saves a screenshot of the tab as its proof. All requests come from one
+  // Runs one step. All requests come from one
   // address, so when the issuer rate-limits one of them, the step runs once more after the window.
   async step<T>(tab: Tab, label: string, action: () => Promise<T>): Promise<T> {
     let result: T;
@@ -288,10 +289,30 @@ export class Suite {
       };
       throw new Error(`${this.name}: ${label}: ${message}`, { cause: error });
     }
-    this.shots.push([label, await this.shot(tab, label)]);
+    this.steps += 1;
     console.log(`ok  ${this.name}: ${label}`);
 
     return result;
+  }
+
+  // Saves screenshots of a screen on a phone and on a desktop, for the report. Only the size
+  // changes: changing the mobile or touch emulation would reload the page and lose its state. The
+  // screen grows to the height of the page, so fixed bars sit at its bottom, as after scrolling.
+  async view(tab: Tab, label: string): Promise<void> {
+    const before = tab.page.viewport() ?? desktop;
+    for (const [size, { width, height, deviceScaleFactor }] of [
+      ["phone", phone],
+      ["desktop", desktop],
+    ] as const) {
+      const screen = { ...before, width, height, deviceScaleFactor: deviceScaleFactor ?? 1 };
+      await tab.page.setViewport(screen);
+      await sleep(300);
+      const page = await tab.page.evaluate(() => document.documentElement.scrollHeight);
+      await tab.page.setViewport({ ...screen, height: Math.min(Math.max(height, page), 6_000) });
+      await sleep(300);
+      this.shots.push([`${label} on a ${size}`, await this.shot(tab, `${label} ${size}`)]);
+    }
+    await tab.page.setViewport(before);
   }
 
   // Saves a screenshot of what the tab shows and returns its file name.
