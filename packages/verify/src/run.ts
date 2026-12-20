@@ -80,6 +80,7 @@ const rows: string[] = [];
 const failures: string[] = [];
 const sheets: string[] = [];
 let steps = 0;
+let views = 0;
 for (const [run, file, proof] of proofs) {
   const context = await browser.createBrowserContext();
   const suite = new Suite(run.name, stage, context, `${output}/shots`);
@@ -91,9 +92,10 @@ for (const [run, file, proof] of proofs) {
     await deleteSignedInAccounts(context, stage);
   }
   await context.close();
-  steps += suite.shots.length;
+  steps += suite.steps;
+  views += suite.shots.length;
   rows.push(
-    `| ${suite.failure ? "❌" : "✅"} | ${proof} | ${suite.shots.length} | ${seconds(suiteStarted)} |`,
+    `| ${suite.failure ? "❌" : "✅"} | ${proof} | ${suite.steps} | ${seconds(suiteStarted)} |`,
   );
   if (suite.failure) {
     failures.push(explain(suite.name, file, suite.failure));
@@ -114,7 +116,7 @@ const host = new URL(stage.issuer).host;
 const limits = ledger.limited
   ? ` (${[...new Set(ledger.limitedRequests)].map((request) => `\`${request}\``).join(", ")})`
   : "";
-const summary = `${version} · ${steps} steps, each with a screenshot · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits}`;
+const summary = `${version} · ${steps} steps · ${views} screenshots of screens · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits}`;
 writeFileSync(
   `${output}/report.md`,
   [
@@ -129,12 +131,12 @@ writeFileSync(
     "| --- | --- | --- | --- |",
     ...rows,
     "",
-    "<details><summary>Screenshots of every step</summary>",
+    "<details><summary>Screenshots of the screens</summary>",
     "",
     ...sheets,
     "</details>",
     "",
-    "The `verify` artifact of the job has a screenshot of each step and a sheet for each proof.",
+    "The `verify` artifact of the job has every screenshot.",
     "",
   ].join("\n"),
 );

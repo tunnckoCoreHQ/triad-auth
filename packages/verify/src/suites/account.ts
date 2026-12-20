@@ -31,7 +31,9 @@ export async function account(suite: Suite): Promise<void> {
     await tab.at("/consent");
     await tab.see("Approve");
   });
+  await suite.view(tab, "the consent screen on a phone");
   await suite.step(tab, "the account approves consent", () => approve(tab));
+  await suite.view(tab, "the overview on a phone");
 
   await suite.step(tab, "the passkey wallet turns on", async () => {
     await tab.section("/passkeys");
@@ -39,6 +41,7 @@ export async function account(suite: Suite): Promise<void> {
     // A passkey with a wallet links to it.
     await tab.untilIn(40_000, () => document.querySelector('main li a[href^="/wallets/"]'));
   });
+  await suite.view(tab, "the passkeys page on a phone");
 
   await suite.step(tab, "a second app gets a valid wallet signature and receipt", async () => {
     const app = await registerClient(stage, {
@@ -56,10 +59,10 @@ export async function account(suite: Suite): Promise<void> {
     });
     await tab.goto(`${stage.accounts}/wallet/authorize?${request}`);
     await tab.see(message);
+    await suite.view(tab, "the wallet request on a phone");
     await tab.press("Authorize and sign");
     await tab.until(() => location.host === "example.com");
-    const checked = await checkWalletResult(stage, app, new URL(tab.page.url()), message);
-    await showResult(tab, "Field Notes got a wallet signature from Triad", checked);
+    await checkWalletResult(stage, app, new URL(tab.page.url()), message);
   });
 
   await suite.step(tab, "a second passkey attaches", async () => {
@@ -93,6 +96,7 @@ export async function account(suite: Suite): Promise<void> {
       throw new Error(`the wallet signed for ${signed.split("\n")[0]}`);
     }
   });
+  await suite.view(tab, "the wallets page on a phone");
 
   await suite.step(tab, "a CLI is approved by device code", () => approveCli(stage, tab));
 
@@ -122,44 +126,7 @@ export async function account(suite: Suite): Promise<void> {
 }
 
 // Checks the wallet signature and the receipt that the issuer signed for it.
-// The callback of the second app is a placeholder domain, so its page proves nothing. The step
-// replaces it with what the app received and what the gate checked, for the screenshot.
-async function showResult(tab: Tab, title: string, rows: Array<[string, string]>) {
-  await tab.page.setContent(`<!doctype html><meta charset="utf-8"><style>
-    body { margin: 0; padding: 48px; font: 18px/1.5 system-ui; background: #0b0b0b; color: #f4f4f4; }
-    h1 { font-size: 28px; margin: 0 0 24px; }
-    dl { display: grid; grid-template-columns: 220px 1fr; gap: 12px 24px; margin: 0; }
-    dt { color: #9a9a9a; }
-    dd { margin: 0; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
-  </style><h1></h1><dl></dl>`);
-  await tab.page.evaluate(
-    (heading: string, entries: Array<[string, string]>) => {
-      const list = document.querySelector("dl");
-      const title = document.querySelector("h1");
-      if (!list || !title) {
-        return;
-      }
-      title.textContent = heading;
-      for (const [term, detail] of entries) {
-        const dt = document.createElement("dt");
-        const dd = document.createElement("dd");
-        dt.textContent = term;
-        dd.textContent = detail;
-        list.append(dt, dd);
-      }
-    },
-    title,
-    rows,
-  );
-}
-
-// Checks the signature and the receipt that the app received, and returns what it checked.
-async function checkWalletResult(
-  stage: Stage,
-  app: Client,
-  url: URL,
-  message: string,
-): Promise<Array<[string, string]>> {
+async function checkWalletResult(stage: Stage, app: Client, url: URL, message: string) {
   const values = new URLSearchParams(url.hash.slice(1));
   const value = (name: string) => {
     const found = values.get(name);
@@ -204,18 +171,6 @@ async function checkWalletResult(
       throw new Error(`the receipt does not bind ${key}: ${JSON.stringify(payload)}`);
     }
   }
-
-  return [
-    ["App", `${app.client_id} (Field Notes)`],
-    ["State", value("state")],
-    ["Message", message],
-    ["Address", address],
-    ["Signature", `${signature.slice(0, 20)}…${signature.slice(-8)}`],
-    ["Signature check", "✅ The signature of the signed envelope verifies against the address."],
-    ["Receipt", `✅ Signed with the issuer's JWKS, for audience ${app.client_id}.`],
-    ["Receipt binds", "✅ The address, the request, the signed envelope and the signature."],
-    ["Expires", payload.exp ? new Date(payload.exp * 1_000).toISOString() : "never"],
-  ];
 }
 
 async function approveCli(stage: Stage, tab: Tab) {
