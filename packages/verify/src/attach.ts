@@ -1,4 +1,4 @@
-// Usage: VERIFY_COMMENT_TOKEN=<token> node verify/src/attach.ts <report folder> <owner/repo>
+// Usage: VERIFY_COMMENT_TOKEN=<token> node packages/verify/src/attach.ts <report folder> <owner/repo>
 // Uploads each screenshot that report.md shows to GitHub, the way `gh --attach` does, and points the
 // report at the uploaded copies. GitHub accepts these uploads only from a personal token. Without
 // one, or when an upload fails, the report drops the images and keeps the rest.
@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const [folder, repository] = process.argv.slice(2);
 if (!folder || !repository) {
-  throw new Error("Usage: node verify/src/attach.ts <report folder> <owner/repo>");
+  throw new Error("Usage: node packages/verify/src/attach.ts <report folder> <owner/repo>");
 }
 const token = process.env.VERIFY_COMMENT_TOKEN;
 const reportPath = `${folder}/report.md`;
