@@ -1,7 +1,7 @@
 // Usage: CHROMIUM=<path> node verify/src/run.ts <issuer origin> <Accounts origin> <output folder>
 // Proves that a deployed stage works end to end. It deletes every account it makes and saves a
-// screenshot of each step. report.md tells what passed and what failed, and attachments.txt lists
-// the images it shows. Any failed step fails the run.
+// screenshot of each step. report.md tells what passed and what failed. Any failed step fails the
+// run.
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -76,8 +76,6 @@ console.log(`${version} against ${stage.issuer} and ${stage.accounts}`);
 
 const rows: string[] = [];
 const failures: string[] = [];
-const sheets: string[] = [];
-const attachments: string[] = [];
 let steps = 0;
 for (const [run, file, proof] of proofs) {
   const context = await browser.createBrowserContext();
@@ -96,15 +94,9 @@ for (const [run, file, proof] of proofs) {
   );
   if (suite.failure) {
     failures.push(explain(suite.name, file, suite.failure));
-    if (suite.failure.screenshot) {
-      attachments.push(`shots/${suite.name}/${suite.failure.screenshot}`);
-    }
   }
   if (suite.shots.length) {
-    const sheet = `shots/${suite.name}.jpg`;
     await contactSheet(browser, suite, `${output}/shots/${suite.name}.jpg`);
-    sheets.push(`**${suite.name}**`, "", `![Each step of ${suite.name}](${sheet})`, "");
-    attachments.push(sheet);
   }
 }
 await browser.close();
@@ -125,14 +117,10 @@ writeFileSync(
     "| --- | --- | --- | --- |",
     ...rows,
     "",
-    "<details><summary>Screenshots of every step</summary>",
-    "",
-    ...sheets,
-    "</details>",
+    "The `verify` artifact of the job has a screenshot of each step and a sheet for each proof.",
     "",
   ].join("\n"),
 );
-writeFileSync(`${output}/attachments.txt`, attachments.map((path) => `${path}\n`).join(""));
 console.log(failures.length ? "FAILED" : "PASS");
 process.exitCode = failures.length ? 1 : 0;
 

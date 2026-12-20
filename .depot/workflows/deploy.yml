@@ -190,4 +190,3 @@ jobs:
         uses: ./.depot/actions/verify-report
         with:
           pr: ${{ steps.pr.outputs.number }}
-          token: ${{ secrets.VERIFY_COMMENT_TOKEN }}

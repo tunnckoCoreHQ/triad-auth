@@ -45,8 +45,7 @@ runs:
         fi
         printf 'Commit `%s` · [Job log](%s)\n' "${COMMIT::7}" "$DEPOT_JOB_URL" >> report.md
         if [ -n "$FOOTER" ]; then printf '\n%s\n' "$FOOTER" >> report.md; fi
-        # The job summary cannot show local images.
-        grep -v '^!\[' report.md >> "$GITHUB_STEP_SUMMARY"
+        cat report.md >> "$GITHUB_STEP_SUMMARY"
     - if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
