@@ -27,7 +27,7 @@ Depot CI deploys each stage:
 - **Merge to `master`:** deploys nightly, then runs `verify` against it. A pass adds a comment to the merged pull request. A failure shows its report in the failed check.
 - **Release pull request:** merging it tags the version and deploys production from that tag. Production moves to this repository with the first release ([#11](https://github.com/tunnckoCoreHQ/triad-auth/issues/11)).
 
-`verify` drives the stage in headless Chromium with virtual passkeys and deletes every account it makes. It screenshots each screen on a phone and on a desktop. The screenshots appear in its comments through the `VERIFY_COMMENT_TOKEN` secret, because GitHub accepts image uploads only from a personal token.
+The `verify` job drives the stage in headless Chromium with virtual passkeys and deletes every account it makes. It screenshots each screen on a phone and on a desktop. The screenshots appear in its comments through the `VERIFY_COMMENT_TOKEN` secret, because GitHub accepts image uploads only from a personal token.
 
 ## Develop
 
