@@ -1,13 +1,10 @@
 name: Verify the stage
-description: Proves in headless Chromium that the deployed stage works end to end. The report goes to the job summary and, with a screenshot of each step, to a new pull request comment. Any failed step fails the job.
+description: Proves in headless Chromium that the deployed stage works end to end. The report goes to the job summary and, with a screenshot of each step, to the verify artifact. Any failed step fails the job.
 
 inputs:
   commit:
     description: The commit that the stage runs.
     required: true
-  pr:
-    description: The pull request that gets the report. Without one, only the job summary has it.
-    default: ""
   footer:
     description: The last line of the report.
     default: ""
@@ -17,7 +14,7 @@ runs:
   steps:
     # Chromium makes ML-DSA passkeys from version 155. This snapshot is the branch point of Chromium 159.
     - id: chromium
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/chromium-1739867
         key: chromium-linux-x64-1739867
@@ -27,16 +24,15 @@ runs:
         curl -fsSL --retry 5 -o "$RUNNER_TEMP/chromium.zip" \
           https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/1739867/chrome-linux.zip
         unzip -q "$RUNNER_TEMP/chromium.zip" -d "$HOME/.cache/chromium-1739867"
+    - if: steps.chromium.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/chromium-1739867
+        key: chromium-linux-x64-1739867
     - shell: bash
       run: |
         export CHROMIUM="$HOME/.cache/chromium-1739867/chrome-linux/chrome"
         node verify/src/run.ts "$VITE_AUTH_ORIGIN" "$PUBLIC_ACCOUNTS_ORIGIN" "$RUNNER_TEMP/verify"
-    - if: always()
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      with:
-        name: verify-${{ env.STAGE }}
-        path: ${{ runner.temp }}/verify
-        if-no-files-found: ignore
     - if: always()
       shell: bash
       env:
@@ -51,22 +47,8 @@ runs:
         if [ -n "$FOOTER" ]; then printf '\n%s\n' "$FOOTER" >> report.md; fi
         # The job summary cannot show local images.
         grep -v '^!\[' report.md >> "$GITHUB_STEP_SUMMARY"
-    # gh uploads each image that the report names and puts its URL in the comment.
-    - if: always() && inputs.pr != ''
-      shell: bash
-      env:
-        GH_TOKEN: ${{ github.token }}
-        PR: ${{ inputs.pr }}
-      run: |
-        cd "$RUNNER_TEMP/verify"
-        if ! gh pr comment --help | grep -q -- --attach; then
-          curl -fsSL https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz |
-            tar -xz -C "$RUNNER_TEMP"
-          export PATH="$RUNNER_TEMP/gh_2.108.0_linux_amd64/bin:$PATH"
-        fi
-        attach=()
-        while read -r image; do attach+=(--attach "$image"); done < <(cat attachments.txt 2>/dev/null)
-        if ! gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md "${attach[@]}"; then
-          { grep -v '^!\[' report.md; printf '\nThe screenshots could not be attached. The job artifact keeps them.\n'; } > plain.md
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file plain.md
-        fi
+    - if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: verify
+        path: ${{ runner.temp }}/verify

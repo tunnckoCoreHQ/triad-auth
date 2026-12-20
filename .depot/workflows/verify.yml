@@ -22,6 +22,9 @@ jobs:
       pull-requests: write
       statuses: write
     runs-on: depot-ubuntu-24.04-4
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+      ready: ${{ steps.pr.outputs.ready }}
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.issue.number }}
@@ -52,8 +55,8 @@ jobs:
           fi
           status pending "Running against the preview"
           echo ready=true >> "$GITHUB_OUTPUT"
-      # The gate comes from the pull request, so a pull request that changes a screen on purpose
-      # can change its check too.
+      # The check comes from the pull request, so a pull request that changes a screen on purpose
+      # can change its check too. This job therefore gets no secrets.
       - if: steps.pr.outputs.ready == 'true'
         uses: actions/checkout@v7
         with:
@@ -63,18 +66,34 @@ jobs:
         uses: ./.depot/actions/setup
       - if: steps.pr.outputs.ready == 'true'
         run: bash scripts/ci/stage.sh "pr-$PR"
-      - id: gate
-        if: steps.pr.outputs.ready == 'true'
+      - if: steps.pr.outputs.ready == 'true'
         uses: ./.depot/actions/verify
         with:
           commit: ${{ steps.pr.outputs.sha }}
-          pr: ${{ github.event.issue.number }}
           footer: After a fix, push, wait for CI / preview, then comment `/verify` again.
-      - if: always() && steps.pr.outputs.ready == 'true'
+
+  # Runs the code of master only, so the token that attaches screenshots never meets pull request code.
+  report:
+    needs: live
+    if: always() && needs.live.outputs.ready == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    runs-on: depot-ubuntu-24.04-4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.depot/actions/verify-report
+        with:
+          pr: ${{ github.event.issue.number }}
+          token: ${{ secrets.VERIFY_COMMENT_TOKEN }}
+      - if: always()
         env:
-          SHA: ${{ steps.pr.outputs.sha }}
-          PASSED: ${{ job.status == 'success' }}
-          RAN: ${{ steps.gate.outcome != 'skipped' }}
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.live.outputs.sha }}
+          PASSED: ${{ needs.live.result == 'success' }}
         run: |
           if [[ $PASSED == true ]]; then
             state=success description="Passed on the preview of ${SHA::7}"
@@ -83,8 +102,3 @@ jobs:
           fi
           gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent -f context="Live verification" \
             -f state="$state" -f description="$description" -f target_url="$DEPOT_JOB_URL"
-          if [[ $RAN != true ]]; then
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "### ❌ Live verification did not start
-
-          The job failed before the check ran. [Job log]($DEPOT_JOB_URL)"
-          fi

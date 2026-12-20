@@ -175,14 +175,19 @@ jobs:
           persist-credentials: false
       - uses: ./.depot/actions/setup
       - run: bash scripts/ci/stage.sh nightly
+      - uses: ./.depot/actions/verify
+        with:
+          commit: ${{ github.sha }}
+          footer: This run checks nightly after the merge. A failure needs a fix in a new pull request.
       - id: pr
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           number=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].number // empty')
           echo "number=$number" >> "$GITHUB_OUTPUT"
-      - uses: ./.depot/actions/verify
+      - if: always() && steps.pr.outputs.number != ''
+        uses: ./.depot/actions/verify-report
         with:
-          commit: ${{ github.sha }}
           pr: ${{ steps.pr.outputs.number }}
-          footer: This run checks nightly after the merge. A failure needs a fix in a new pull request.
+          token: ${{ secrets.VERIFY_COMMENT_TOKEN }}

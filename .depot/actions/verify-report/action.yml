@@ -1,0 +1,44 @@
+name: Report the live verification
+description: Posts the report of the verify artifact as a new pull request comment, with its screenshots attached. It reads the artifact as data and runs none of its code.
+
+inputs:
+  pr:
+    description: The pull request that gets the comment.
+    required: true
+  token:
+    description: A token that can attach images, which the CI token cannot. Without one, the comment has no screenshots.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      continue-on-error: true
+      with:
+        name: verify
+        path: ${{ runner.temp }}/verify-report
+    # gh uploads each image that the report names and puts its URL in the comment.
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token || github.token }}
+        CI_TOKEN: ${{ github.token }}
+        PR: ${{ inputs.pr }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/verify-report" && cd "$RUNNER_TEMP/verify-report"
+        if [ ! -f report.md ]; then
+          printf '### ❌ Live verification did not finish\n\nThe job log of the run tells why.\n' > report.md
+        fi
+        if ! gh pr comment --help | grep -q -- --attach; then
+          curl -fsSL https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz |
+            tar -xz -C "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/gh_2.108.0_linux_amd64/bin:$PATH"
+        fi
+        attach=()
+        while read -r image; do attach+=(--attach "$image"); done < <(cat attachments.txt 2>/dev/null)
+        if ! gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md "${attach[@]}"; then
+          {
+            grep -v '^!\[' report.md
+            printf '\nThe screenshots are not attached: GitHub lets only a user token attach images. Set the `VERIFY_COMMENT_TOKEN` secret in Depot CI to attach them. The job artifact keeps them.\n'
+          } > plain.md
+          GH_TOKEN="$CI_TOKEN" gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file plain.md
+        fi

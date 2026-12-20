@@ -21,7 +21,7 @@ Both apps use `packages/wallets` for wallet profiles and signatures.
 
 `alchemy.run.ts` declares the Workers, domains and D1 database of each stage. Depot CI runs the checks and deploys a preview for each pull request from this repository. A push to `master` deploys nightly. Merging the Changesets release pull request tags the version and deploys production from that tag.
 
-The live verification in `verify` proves that a deployed stage works end to end. It drives the site, Accounts and the issuer in headless Chromium with virtual passkeys, deletes every account it makes, and fails on any failed step. A `/verify` comment on a pull request runs it against the preview, and its result sets the required `Live verification` status and comes back as a comment with a screenshot of each step. After each merge, it runs against nightly and reports to the merged pull request.
+The live verification in `verify` proves that a deployed stage works end to end. It drives the site, Accounts and the issuer in headless Chromium with virtual passkeys, deletes every account it makes, and fails on any failed step. A `/verify` comment on a pull request runs it against the preview, and its result sets the required `Live verification` status and comes back as a comment with a screenshot of each step. After each merge, it runs against nightly and reports to the merged pull request. GitHub lets only a user token attach images, so the comment job uses the `VERIFY_COMMENT_TOKEN` secret of Depot CI. That job runs only the code of `master`.
 
 ## Develop
 
