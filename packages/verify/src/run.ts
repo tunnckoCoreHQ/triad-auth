@@ -116,7 +116,7 @@ const host = new URL(stage.issuer).host;
 const limits = ledger.limited
   ? ` (${[...new Set(ledger.limitedRequests)].map((request) => `\`${request}\``).join(", ")})`
   : "";
-const summary = `${version} · ${steps} steps · ${views} screenshots of screens · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits}`;
+const summary = `${version} · ${steps} steps · ${views} screenshots of screens on a phone and a desktop · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits}`;
 writeFileSync(
   `${output}/report.md`,
   [

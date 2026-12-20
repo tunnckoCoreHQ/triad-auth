@@ -18,14 +18,8 @@ export async function pages(suite: Suite): Promise<void> {
     "/privacy",
   ];
 
-  // Screens are mobile first: a phone shows these, and a desktop shows the landing page.
-  const screens = new Set([
-    "phone /",
-    "phone /docs",
-    "phone /docs/account-api",
-    "phone /privacy",
-    "desktop /",
-  ]);
+  // The screens that the report shows, on a phone and on a desktop.
+  const screens = new Set(["/", "/docs", "/docs/account-api", "/privacy"]);
 
   for (const [size, viewport] of [
     ["phone", phone],
@@ -39,8 +33,8 @@ export async function pages(suite: Suite): Promise<void> {
           throw new Error(`HTTP ${response?.status()}`);
         }
       });
-      if (screens.has(`${size} ${path}`)) {
-        await suite.view(tab, `${path} on a ${size}`);
+      if (size === "phone" && screens.has(path)) {
+        await suite.view(tab, path);
       }
     }
     await suite.step(tab, `${size} Accounts loads`, async () => {
@@ -53,7 +47,7 @@ export async function pages(suite: Suite): Promise<void> {
         await tab.until(() => location.pathname === "/sign-in");
         await tab.see("Create passkey account");
       });
-      await suite.view(tab, "the sign-in page on a phone");
+      await suite.view(tab, "the sign-in page");
     }
   }
 
