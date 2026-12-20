@@ -296,21 +296,21 @@ export class Suite {
   }
 
   // Saves screenshots of a screen on a phone and on a desktop, for the report. Only the size
-  // changes: changing the mobile or touch emulation would reload the page and lose its state.
+  // changes: changing the mobile or touch emulation would reload the page and lose its state. The
+  // screen grows to the height of the page, so fixed bars sit at its bottom, as after scrolling.
   async view(tab: Tab, label: string): Promise<void> {
     const before = tab.page.viewport() ?? desktop;
     for (const [size, { width, height, deviceScaleFactor }] of [
       ["phone", phone],
       ["desktop", desktop],
     ] as const) {
-      await tab.page.setViewport({
-        ...before,
-        width,
-        height,
-        deviceScaleFactor: deviceScaleFactor ?? 1,
-      });
+      const screen = { ...before, width, height, deviceScaleFactor: deviceScaleFactor ?? 1 };
+      await tab.page.setViewport(screen);
       await sleep(300);
-      this.shots.push([`${label} on a ${size}`, await this.shot(tab, `${label} ${size}`, true)]);
+      const page = await tab.page.evaluate(() => document.documentElement.scrollHeight);
+      await tab.page.setViewport({ ...screen, height: Math.min(Math.max(height, page), 6_000) });
+      await sleep(300);
+      this.shots.push([`${label} on a ${size}`, await this.shot(tab, `${label} ${size}`)]);
     }
     await tab.page.setViewport(before);
   }
