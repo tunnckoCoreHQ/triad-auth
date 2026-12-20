@@ -1,0 +1,21 @@
+{
+  "name": "verify",
+  "private": true,
+  "description": "The live verification gate: proves in headless Chromium that a deployed stage works end to end",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tunnckocore/better-auth-key-source": "nightly",
+    "better-auth": "catalog:better-auth",
+    "jose": "catalog:",
+    "puppeteer-core": "26.2.0",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:types",
+    "typescript": "catalog:types"
+  }
+}

@@ -159,3 +159,30 @@ jobs:
       - run: bash scripts/ci/release.sh publish
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # After the other jobs pass, proves that nightly works and reports to the merged pull request.
+  verify:
+    needs: [nightly, release, version, production]
+    if: ${{ !cancelled() && !failure() }}
+    concurrency: verify-nightly
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: depot-ubuntu-24.04-4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.depot/actions/setup
+      - run: bash scripts/ci/stage.sh nightly
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - uses: ./.depot/actions/verify
+        with:
+          commit: ${{ github.sha }}
+          pr: ${{ steps.pr.outputs.number }}
+          footer: This run checks nightly after the merge. A failure needs a fix in a new pull request.
