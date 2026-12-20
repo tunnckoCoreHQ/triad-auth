@@ -43,6 +43,8 @@ jobs:
       pull-requests: write
     environment: preview
     runs-on: depot-ubuntu-24.04-4
+    outputs:
+      deployed: ${{ steps.preview.outputs.current }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,3 +89,25 @@ jobs:
           message: |
             Site and issuer — ${{ env.VITE_AUTH_ORIGIN }}
             Accounts — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
+
+  # Proves in headless Chromium that the preview of this commit works end to end. Required to merge.
+  verify:
+    needs: [check, test, preview]
+    if: needs.preview.outputs.deployed == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: depot-ubuntu-24.04-4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.depot/actions/setup
+      - run: bash scripts/ci/stage.sh pr-${{ github.event.pull_request.number }}
+      - uses: ./.depot/actions/verify
+        with:
+          commit: ${{ github.event.pull_request.head.sha }}
+      - if: always()
+        uses: ./.depot/actions/verify-report
+        with:
+          pr: ${{ github.event.pull_request.number }}

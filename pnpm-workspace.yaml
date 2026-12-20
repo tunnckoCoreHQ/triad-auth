@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "verify"
 allowBuilds:
   esbuild: true
   msgpackr-extract: true
