@@ -48,10 +48,18 @@ jobs:
     concurrency: deploy-nightly
     environment: nightly
     runs-on: depot-ubuntu-24.04-4
+    outputs:
+      verify: ${{ steps.changes.outputs.verify }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verify=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.files[].filename' | bash scripts/ci/verify-needed.sh)
+          echo "verify=$verify" >> "$GITHUB_OUTPUT"
       - uses: ./.depot/actions/setup
       - run: bash scripts/ci/stage.sh nightly
       - run: pnpm build
@@ -162,9 +170,10 @@ jobs:
 
   # After the other jobs pass, proves that nightly works. A pass adds a second comment to the merged
   # pull request. A failure leaves the comments alone: the report is the summary of this check.
+  # A merge that changes only docs, CI files or Markdown files skips it.
   verify:
     needs: [nightly, release, version, production]
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && needs.nightly.outputs.verify == 'true' }}
     concurrency: verify-nightly
     permissions:
       contents: read
