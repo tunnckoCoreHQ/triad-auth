@@ -41,9 +41,9 @@ runs:
       run: |
         mkdir -p "$RUNNER_TEMP/verify-ui" && cd "$RUNNER_TEMP/verify-ui"
         if [ ! -f report.md ]; then
-          printf '### ❌ Screenshots did not finish on %s\n\nThe job log tells why.\n\n' "${VITE_AUTH_ORIGIN#https://}" > report.md
+          printf '### ❌ Screenshots did not finish on [%s](%s)\n\nThe job log tells why.\n' "${VITE_AUTH_ORIGIN#https://}" "$VITE_AUTH_ORIGIN" > report.md
         fi
-        printf 'Commit [`%s`](https://github.com/%s/commit/%s) · [Job log](%s)\n' "${COMMIT::7}" "$GITHUB_REPOSITORY" "$COMMIT" "$DEPOT_JOB_URL" >> report.md
+        printf '\nCommit [`%s`](https://github.com/%s/commit/%s) · [Job log](%s)\n' "${COMMIT::7}" "$GITHUB_REPOSITORY" "$COMMIT" "$DEPOT_JOB_URL" >> report.md
         VERIFY_COMMENT_TOKEN="$TOKEN" node "$GITHUB_WORKSPACE/packages/verify/src/attach.ts" . "$GITHUB_REPOSITORY"
         cat report.md >> "$GITHUB_STEP_SUMMARY"
     - if: always()
