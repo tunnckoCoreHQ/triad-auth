@@ -7,20 +7,49 @@ export type Stage = {
 
 // What the run did, for its report.
 const limitedRequests: string[] = [];
-export const ledger = { requests: 0, made: 0, deleted: 0, limited: 0, limitedRequests };
+export const ledger = {
+  requests: 0,
+  made: 0,
+  deleted: 0,
+  limited: 0,
+  limitedRequests,
+  unanswered: 0,
+};
 
 // The requests of one flow, newest last, so a failure shows what the issuer answered.
 export type Trace = string[];
 
+// Why a request got no answer: fetch puts the network error in the cause.
+function unanswered(error: unknown): string {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const detail =
+    cause instanceof Error ? `${String(Reflect.get(cause, "code") ?? "")} ${cause.message}` : "";
+
+  return `${error instanceof Error ? error.message : String(error)}: ${detail.trim()}`;
+}
+
 // Sends one request. Preview stages have no rate limits. Nightly and production allow a few
 // sign-ups and sign-ins per minute from one address, so a refused request waits as long as the
-// issuer asks and goes again.
+// issuer asks and goes again. A GET that gets no answer at all goes again once.
 export async function send(url: string, init: RequestInit, trace: Trace): Promise<Response> {
   const method = init.method ?? "GET";
   const { pathname } = new URL(url);
+  let retried = false;
   for (let attempt = 1; ; attempt += 1) {
     ledger.requests += 1;
-    const response = await fetch(url, { redirect: "manual", ...init });
+    let response: Response;
+    try {
+      response = await fetch(url, { redirect: "manual", ...init });
+    } catch (error) {
+      trace.push(`${method} ${pathname} → ${unanswered(error)}`);
+      if (method !== "GET" || retried) {
+        throw new Error(`${method} ${url}: ${unanswered(error)}`, { cause: error });
+      }
+      retried = true;
+      ledger.unanswered += 1;
+      await sleep(1_000);
+      continue;
+    }
     trace.push(`${method} ${pathname} → ${response.status}`);
     if (response.status !== 429 || attempt === 4) {
       return response;

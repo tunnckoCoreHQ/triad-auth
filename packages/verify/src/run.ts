@@ -146,7 +146,7 @@ writeFileSync(
       ? `### ❌ Live verification failed on ${host}`
       : `### ✅ Live verification passed on ${host}`,
     "",
-    `Node ${process.version} over HTTP · ${proofs.length} flows at once · ${steps} steps · ${ledger.requests} requests · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits}`,
+    `Node ${process.version} over HTTP · ${proofs.length} flows at once · ${steps} steps · ${ledger.requests} requests · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits} · ${ledger.unanswered} requests sent again after no answer`,
     "",
     ...failures.flatMap(({ proof, flow }) => (flow.failure ? [explain(proof, flow.failure)] : [])),
     "| | Proof | Steps | Time |",
