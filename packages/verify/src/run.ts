@@ -19,7 +19,8 @@ import { ledger, type Stage } from "./http.ts";
 
 type Proof = { name: string; file: string; proof: string; run: (flow: Flow) => Promise<void> };
 
-const KEY_TYPES = ["P-256", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"] as const;
+// P-256 and one post-quantum key type. The unit tests cover ML-DSA-44 and ML-DSA-87.
+const KEY_TYPES = ["P-256", "ML-DSA-65"] as const;
 
 const proofs: Proof[] = [
   {

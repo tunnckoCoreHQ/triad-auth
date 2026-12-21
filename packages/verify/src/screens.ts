@@ -351,7 +351,11 @@ async function report() {
             "",
           ]
         : []),
+      `<details><summary>Screenshots of ${screens.length / 2} screens</summary>`,
+      "",
       ...sheets,
+      "</details>",
+      "",
       "The `verify-ui` artifact of the job has every screenshot.",
       "",
     ].join("\n"),

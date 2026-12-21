@@ -28,7 +28,7 @@ Depot CI deploys each stage:
 - **Merge to `master`:** deploys nightly, then runs `verify` against it. A pass adds a comment to the merged pull request. A failure shows its report in the failed check.
 - **Release pull request:** merging it tags the version and deploys production from that tag. Production moves to this repository with the first release ([#11](https://github.com/tunnckoCoreHQ/triad-auth/issues/11)).
 
-The `verify` job runs its flows at the same time in Node, over HTTP and without a browser: passkey sign-up and sign-in with each key type, with and without PRF, wallets, the Key Identity Source, OAuth and device codes, the account API, MCP, sessions, several accounts and token renewal. Its passkeys come from `packages/authenticator`. It deletes every account it makes. A preview has no rate limits, so the flows do not wait; on nightly, a rate-limited request waits as long as the issuer asks.
+The `verify` job runs its flows at the same time in Node, over HTTP and without a browser: passkey sign-up and sign-in with P-256 and ML-DSA-65, each with and without PRF, wallets, the Key Identity Source, OAuth and device codes, the account API, MCP, sessions, several accounts and token renewal. Its passkeys come from `packages/authenticator`. It deletes every account it makes. A preview has no rate limits, so the flows do not wait; on nightly, a rate-limited request waits as long as the issuer asks.
 
 The `verify-ui` job screenshots each screen on a phone and on a desktop in headless Chromium and posts them in a comment of its own. The screenshots appear through the `VERIFY_COMMENT_TOKEN` secret, because GitHub accepts image uploads only from a personal token.
 
