@@ -13,6 +13,7 @@ const issuer = new URL(process.env.VITE_AUTH_ORIGIN ?? "https://triad-auth.wgw.l
 const metadata = JSON.stringify(clientMetadata(`https://app.${issuer.host}`));
 
 export default defineConfig({
+  resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),
     tanstackStart({ spa: { enabled: true, prerender: { outputPath: "/index.html" } } }),

@@ -1,6 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button as Control } from "@ui-sdk/react/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { ArrowRight, ChevronDown, KeyRound, LoaderCircle, WalletMinimal } from "lucide-react";
 import { hasInjectedWallet } from "wallets/injected";
 import { WALLET_FAMILIES, WALLET_NAMES } from "wallets/profiles";
@@ -12,7 +10,13 @@ import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";
 import { Problem, useAction } from "../../components/panel";
 import { Row, ROW_LINK, Rows, SectionTitle } from "../../components/rows";
-import { buttonVariants } from "../../components/ui/button";
+import { Button, buttonVariants } from "../../components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
 import { attachWallet } from "../../credentials";
 import { useDashboard } from "../../dashboard";
 import { shortId } from "../../utils";
@@ -48,12 +52,13 @@ function PasskeyWallets() {
               icon={<KeyRound />}
               title={
                 passkey.walletCapable ? (
-                  <Control
+                  <Button
+                    variant="link"
                     render={<Link to="/wallets/$passkey" params={{ passkey: passkey.id }} />}
                     className={ROW_LINK}
                   >
                     {passkeyName(passkey)}
-                  </Control>
+                  </Button>
                 ) : (
                   passkeyName(passkey)
                 )
@@ -111,8 +116,8 @@ function AttachedWallets() {
 
 function AttachWallet({ action }: { action: ReturnType<typeof useAction> }) {
   return (
-    <Menu>
-      <MenuTrigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         disabled={Boolean(action.pending)}
         className={buttonVariants({ variant: "outline" })}
       >
@@ -122,28 +127,28 @@ function AttachWallet({ action }: { action: ReturnType<typeof useAction> }) {
           <ChevronDown aria-hidden="true" />
         )}
         Attach wallet
-      </MenuTrigger>
-      <MenuContent align="end" className="border-rule bg-surface text-paper w-64 border p-1">
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
         {WALLET_FAMILIES.map((family) => {
           const found = hasInjectedWallet(family);
 
           return (
-            <MenuItem
+            <DropdownMenuItem
               key={family}
               disabled={!found}
               data-agent-confirm={`Adds this browser's ${WALLET_NAMES[family]} wallet to this Triad account`}
               onSelect={() => {
                 void action.run(family, () => attachWallet(family));
               }}
-              className="data-highlighted:bg-ink flex min-h-12 cursor-pointer items-center justify-between gap-3 px-3 text-sm font-semibold data-disabled:cursor-default data-disabled:opacity-50"
+              className="justify-between font-semibold"
             >
               {WALLET_NAMES[family]}
               {!found && <span className="text-xs font-normal">Not in this browser</span>}
-            </MenuItem>
+            </DropdownMenuItem>
           );
         })}
-      </MenuContent>
-    </Menu>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

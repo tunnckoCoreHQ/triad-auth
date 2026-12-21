@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Laptop } from "lucide-react";
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 
 import { endOtherSessions, remove, type Session } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
@@ -9,6 +8,7 @@ import { FinalAction } from "../../components/final-action";
 import { PageTitle } from "../../components/page-title";
 import { Badge } from "../../components/panel";
 import { Row, Rows } from "../../components/rows";
+import { Checkbox, CheckboxGroup } from "../../components/ui/checkbox";
 import { useDashboard } from "../../dashboard";
 import { forgetAccount, sessionName } from "../../device-sessions";
 import { formatDate } from "../../utils";
@@ -38,7 +38,7 @@ function Sessions() {
         {several && (
           <div className="flex min-h-11 items-center justify-between gap-4 pl-4 sm:pl-6">
             <label className="flex min-h-11 cursor-pointer items-center gap-4">
-              <Check parent />
+              <Checkbox parent />
               {selected.length ? `${selected.length} selected` : "Select all others"}
             </label>
             {selected.length > 0 && <EndSelected sessions={selected} />}
@@ -79,17 +79,6 @@ function Sessions() {
 const ENDED =
   "Those browsers and devices must sign in again to use Triad. Apps that are already signed in there stay signed in.";
 
-function Check(props: ComponentProps<typeof Checkbox>) {
-  return (
-    <Checkbox
-      {...props}
-      className="group border-muted data-[checked]:border-signal data-[indeterminate]:border-signal relative grid size-5 shrink-0 cursor-pointer place-items-center border after:absolute after:-inset-3"
-    >
-      <CheckboxIndicator className="bg-signal size-2.5 group-data-[indeterminate]:h-0.5" />
-    </Checkbox>
-  );
-}
-
 function EndSelected({ sessions }: { sessions: Session[] }) {
   const { refresh } = useDashboard();
   const what = sessions.length === 1 ? "1 session" : `${sessions.length} sessions`;
@@ -126,7 +115,7 @@ function SessionRow({ session, selectable }: { session: Session; selectable: boo
         (session.current ? (
           <span className="size-5 shrink-0" />
         ) : (
-          <Check value={session.id} aria-label={`Select ${name}, signed in ${signedIn}`} />
+          <Checkbox value={session.id} aria-label={`Select ${name}, signed in ${signedIn}`} />
         ))
       }
       title={name}

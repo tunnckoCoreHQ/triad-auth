@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
 import { CircleCheck, CircleX } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { origin } from "../auth";
 import { Failure, Loading, Screen } from "../components/screen";
 import { Button } from "../components/ui/button";
+import { Field, FieldLabel } from "../components/ui/field";
+import { Input } from "../components/ui/input";
 
 export const Route = createFileRoute("/device")({ component: Device });
 
@@ -22,6 +22,7 @@ function Device() {
   const [query] = useState(() => new URLSearchParams(location.search));
   const [code, setCode] = useState(query.get("user_code") ?? "");
   const [opening, setOpening] = useState(false);
+  const codeId = useId();
   const decision = query.get("status");
   const failed = query.has("error") || query.has("error_description");
   const decided = decision === "approved" || decision === "denied";
@@ -83,11 +84,10 @@ function Device() {
             review(code);
           }}
         >
-          <Field className="grid gap-2">
-            <FieldLabel className="text-muted font-mono text-[0.7rem] tracking-widest uppercase">
-              Device code
-            </FieldLabel>
+          <Field>
+            <FieldLabel htmlFor={codeId}>Device code</FieldLabel>
             <Input
+              id={codeId}
               value={code}
               onValueChange={setCode}
               required
@@ -97,7 +97,7 @@ function Device() {
               autoCapitalize="characters"
               spellCheck={false}
               placeholder="ABCD-2345"
-              className="border-rule bg-ink placeholder:text-muted/60 focus-visible:border-paper min-h-11 border px-3 font-mono text-lg tracking-widest uppercase"
+              className="font-mono text-lg tracking-widest uppercase"
             />
           </Field>
           <Button type="submit">Review request</Button>

@@ -1,10 +1,7 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button as Control } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
 import { KeyRound, LoaderCircle, WalletMinimal } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { passkeyKeyType, passkeyName, remove, type Passkey } from "../../account";
 import { ConfirmDialog } from "../../components/confirm-dialog";
@@ -14,6 +11,8 @@ import { PageTitle } from "../../components/page-title";
 import { Badge, Problem, useAction } from "../../components/panel";
 import { Row, ROW_LINK, Rows, SectionTitle } from "../../components/rows";
 import { Button } from "../../components/ui/button";
+import { Field, FieldLabel } from "../../components/ui/field";
+import { Input } from "../../components/ui/input";
 import { attachPasskey } from "../../credentials";
 import { useDashboard } from "../../dashboard";
 import { AUTOMATIC } from "../../passkey-keys";
@@ -68,6 +67,7 @@ function Passkeys() {
 function AttachPasskey({ action }: { action: ReturnType<typeof useAction> }) {
   const [name, setName] = useState("");
   const [keyType, setKeyType] = useState(AUTOMATIC);
+  const nameId = useId();
 
   return (
     <section className="grid gap-3">
@@ -81,18 +81,16 @@ function AttachPasskey({ action }: { action: ReturnType<typeof useAction> }) {
             .then(() => setName(""));
         }}
       >
-        <Field className="grid gap-2">
-          <FieldLabel className="text-muted font-mono text-[0.7rem] tracking-widest uppercase">
-            Passkey name
-          </FieldLabel>
+        <Field>
+          <FieldLabel htmlFor={nameId}>Passkey name</FieldLabel>
           <Input
+            id={nameId}
             value={name}
             onValueChange={setName}
             required
             maxLength={64}
             autoComplete="off"
             placeholder="Phone, security key, laptop"
-            className="border-rule bg-ink placeholder:text-muted/60 focus-visible:border-paper min-h-11 border px-3"
           />
         </Field>
         <KeyTypeSelect value={keyType} onChange={setKeyType} />
@@ -128,12 +126,13 @@ function PasskeyRow({
       icon={<KeyRound />}
       title={
         passkey.walletCapable ? (
-          <Control
+          <Button
+            variant="link"
             render={<Link to="/wallets/$passkey" params={{ passkey: passkey.id }} />}
             className={ROW_LINK}
           >
             {name}
-          </Control>
+          </Button>
         ) : (
           name
         )

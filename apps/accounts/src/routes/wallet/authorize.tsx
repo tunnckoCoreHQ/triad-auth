@@ -1,6 +1,5 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute } from "@tanstack/react-router";
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { walletProfile } from "wallets/profiles";
@@ -8,6 +7,7 @@ import { walletProfile } from "wallets/profiles";
 import { LongId } from "../../components/long-id";
 import { Failure, Loading, Screen, useStep } from "../../components/screen";
 import { Button } from "../../components/ui/button";
+import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { IssuerError } from "../../issuer";
 import {
   authorizeWallet,
@@ -57,12 +57,14 @@ function WalletAuthorization() {
       {state.name === "signed-out" && (
         <section className="border-rule bg-surface grid gap-4 border p-4 sm:p-6">
           <p>Sign in to Triad first. The wallet request continues after you sign in.</p>
-          <Button asChild>
-            <a
-              href={`/sign-in?${new URLSearchParams({ return_to: `${location.pathname}${location.search}` })}`}
-            >
-              Continue to sign in
-            </a>
+          <Button
+            render={
+              <a
+                href={`/sign-in?${new URLSearchParams({ return_to: `${location.pathname}${location.search}` })}`}
+              />
+            }
+          >
+            Continue to sign in
           </Button>
         </section>
       )}
@@ -154,22 +156,13 @@ function Review({
       <section className="border-rule bg-surface grid gap-4 border p-4 sm:p-6">
         <h2 className="text-lg font-bold">Sign with</h2>
         {passkeys.length ? (
-          <RadioGroup
-            value={credential}
-            onValueChange={(value) => setCredential(String(value))}
-            className="grid gap-2"
-          >
+          <RadioGroup value={credential} onValueChange={(value) => setCredential(String(value))}>
             {passkeys.map((passkey) => (
               <label
                 key={passkey.id}
                 className="border-rule has-[[data-checked]]:border-signal flex cursor-pointer items-center gap-3 border p-3"
               >
-                <Radio
-                  value={passkey.id}
-                  className="border-rule grid size-5 shrink-0 place-items-center rounded-full border"
-                >
-                  <RadioIndicator className="bg-signal size-2.5 rounded-full" />
-                </Radio>
+                <RadioGroupItem value={passkey.id} />
                 <span className="grid min-w-0">
                   <span className="font-semibold">{passkey.name}</span>
                   <span className="text-muted text-sm">

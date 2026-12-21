@@ -1,5 +1,4 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Button as Control } from "@ui-sdk/react/button";
 import {
   ArrowRight,
   Fingerprint,
@@ -162,8 +161,9 @@ function Sections({ account }: { account: Account }) {
       className="border-rule bg-ink fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] lg:sticky lg:inset-x-auto lg:top-6 lg:bottom-auto lg:grid-cols-1 lg:self-start lg:border-0 lg:pb-0"
     >
       {sections.map((section) => (
-        <Control
+        <Button
           key={section.to}
+          variant="link"
           render={<Link to={section.to} activeOptions={{ exact: section.to === "/" }} />}
           className="text-muted hover:text-paper aria-[current=page]:text-paper aria-[current=page]:border-signal aria-[current=page]:[&>svg]:text-signal lg:aria-[current=page]:bg-surface -mt-px flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-[0.65rem] font-semibold lg:mt-0 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:border-t-0 lg:border-l-2 lg:px-3 lg:text-sm [&>svg]:size-5 lg:[&>svg]:size-4"
         >
@@ -174,7 +174,7 @@ function Sections({ account }: { account: Account }) {
               {section.count}
             </span>
           )}
-        </Control>
+        </Button>
       ))}
     </nav>
   );
