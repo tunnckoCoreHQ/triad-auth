@@ -1,0 +1,7 @@
+# Register MCP servers by their metadata
+
+Other apps can use Triad as the authorization server of their MCP servers. An app registers the URL of its MCP server at `/api/auth/oauth2/resources`. Triad then reads the protected resource metadata ([RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728)) of that URL. Triad registers the URL as a Protected Resource only when the metadata names the same URL and names Triad in `authorization_servers`. After that, any Client Application can get a token with that URL as its audience, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) requires.
+
+The registration needs no client credentials. Every client in the Triad docs is public and has no secret, and only the owner of a host can publish metadata on it. The metadata, not the caller, decides whether Triad issues tokens for a URL and what name Triad stores. So a stranger can register only a URL that already chose Triad, and that registration stores what the owner published. Triad does not link the resource to a Client Application, because no caller can prove ownership any better than the metadata does.
+
+Triad grants only Disclosure Scopes for these resources, so a token for another app's server never carries an account scope. Triad refuses URLs on its own host, so a registration cannot change the policy of the account API or the Triad MCP server. Triad reads the metadata only from public hosts, without redirects, with the same check as Client ID Metadata Documents.

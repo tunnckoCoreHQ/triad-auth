@@ -31,6 +31,7 @@ import {
 import { createOAuthProxy } from "./oauth-proxy";
 import { createD1RateLimitStorage, RATE_LIMIT_WINDOW_SECONDS } from "./rate-limit";
 import { createTriadResourceFragment } from "./resources";
+import { createResourceRegistration } from "./resources/registration";
 import { createTokenComposition, type TokenIdentityUser } from "./tokens";
 import { walletBrokerPlugin } from "./wallet";
 
@@ -94,6 +95,7 @@ export function createTriadConfiguration(env: TriadEnv) {
   const accounts = accountsOrigin(env.AUTH_ORIGIN);
   const plugins = preservePluginTuple([
     ...admissionFragment.betterAuthPlugins,
+    createResourceRegistration(resourceFragment.authorizationServer),
     createTriadDeviceAuthorization(accounts),
     createWalletAuthentication(env),
     createKeySourceAuthentication(env),
@@ -165,6 +167,7 @@ export function createTriadConfiguration(env: TriadEnv) {
         },
         "/passkey/verify-authentication": { window: RATE_LIMIT_WINDOW_SECONDS, max: 20 },
         "/device/code": { window: RATE_LIMIT_WINDOW_SECONDS, max: 10 },
+        "/oauth2/resources": { window: RATE_LIMIT_WINDOW_SECONDS, max: 10 },
       },
     },
     plugins,

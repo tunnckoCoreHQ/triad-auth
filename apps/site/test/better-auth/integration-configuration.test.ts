@@ -72,6 +72,7 @@ describe("Triad Better Auth integration configuration", () => {
     expect(configuration.rateLimit).toMatchObject({ storage: "database" });
     expect(configuration.plugins.map((plugin) => plugin.id)).toEqual([
       "triad-public-dcr-guard",
+      "triad-resource-registration",
       "device-authorization",
       "siwx",
       "key-source",

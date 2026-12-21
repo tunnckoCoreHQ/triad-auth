@@ -60,7 +60,7 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Client Registration**: The accepted metadata that defines a Client Application, including its allowed redirect locations and protocol capabilities. _Avoid_: Client account
 
-**Protected Resource**: The API or service for which a Client Application requests authorization. _Avoid_: Client Application, authorization server
+**Protected Resource**: The API or service for which a Client Application requests authorization. It is the Triad account API, the Triad MCP server, or a registered MCP server of another app whose protected resource metadata names Triad as its authorization server. _Avoid_: Client Application, authorization server
 
 **Account API**: The Protected Resource through which a Client Application manages one Triad Account under Account Scopes. Its MCP server is a separate Protected Resource with the same operations.
 

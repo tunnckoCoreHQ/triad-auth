@@ -8,6 +8,7 @@ import {
   StreamableHTTPClientTransport,
   UnauthorizedError,
 } from "@modelcontextprotocol/client";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { base64urlnopad } from "@scure/base";
 import {
@@ -16,7 +17,7 @@ import {
   keyDocumentDigest,
   type PublicKey,
 } from "@tunnckocore/better-auth-key-source";
-import { decodeJwt } from "jose";
+import { createLocalJWKSet, decodeJwt, jwtVerify } from "jose";
 import { afterEach, expect, it, vi } from "vitest";
 import { signPrfWallet } from "wallets/signatures";
 import { z } from "zod";
@@ -33,6 +34,27 @@ import { googleAccount } from "./google-account";
 const ISSUER = "https://auth.example.com";
 const MCP = `${ISSUER}/api/account/mcp`;
 const MCP_METADATA = `${ISSUER}/.well-known/oauth-protected-resource/api/account/mcp`;
+const TOOLS = "https://tools.example.net";
+const TOOLS_MCP = `${TOOLS}/mcp`;
+const TOOLS_METADATA = `${TOOLS}/.well-known/oauth-protected-resource/mcp`;
+// Protected resource metadata that other MCP servers publish, by its URL.
+const RESOURCE_METADATA: Record<string, object> = {
+  [TOOLS_METADATA]: {
+    resource: TOOLS_MCP,
+    authorization_servers: [`${ISSUER}/api/auth`],
+    scopes_supported: ["openid"],
+    resource_name: "Tools",
+  },
+  "https://elsewhere.example.net/.well-known/oauth-protected-resource/mcp": {
+    resource: "https://elsewhere.example.net/mcp",
+    authorization_servers: ["https://as.example.net"],
+  },
+  "https://scoped.example.net/.well-known/oauth-protected-resource/mcp": {
+    resource: "https://scoped.example.net/mcp",
+    authorization_servers: [`${ISSUER}/api/auth`],
+    scopes_supported: ["tools:read"],
+  },
+};
 const AGENT = "https://agent.example.org/client.json";
 const CALLBACK = "https://agent.example.org/callback";
 const READ_SCOPES = "sessions:read apps:read passkeys:read wallets:read";
@@ -53,7 +75,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// Answers the issuer's only outbound calls: DNS-over-HTTPS and the agent's metadata document.
+// Answers the issuer's only outbound calls: DNS-over-HTTPS, the agent's metadata document and
+// the protected resource metadata of other MCP servers.
 function stubNetwork() {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -73,6 +96,10 @@ function stubNetwork() {
         token_endpoint_auth_method: "none",
         scope: AGENT_SCOPES,
       });
+    }
+    const metadata = RESOURCE_METADATA[url.href];
+    if (metadata) {
+      return Response.json(metadata);
     }
 
     throw new Error(`Unexpected request to ${url.href}`);
@@ -256,10 +283,10 @@ async function approve(issuer: Issuer, cookie: string, agent: Agent): Promise<UR
   return destination.searchParams;
 }
 
-function connect(issuer: Issuer, agent: Agent) {
-  const transport = new StreamableHTTPClientTransport(new URL(MCP), {
+function connect(issuer: Issuer, agent: Agent, server = MCP, fetch = issuer.fetch) {
+  const transport = new StreamableHTTPClientTransport(new URL(server), {
     authProvider: agent,
-    fetch: issuer.fetch,
+    fetch,
   });
   const client = new Client(
     { name: "agent", version: "1.0.0" },
@@ -279,6 +306,44 @@ async function authorizedAgent(issuer: Issuer, cookie: string) {
   await second.ready;
 
   return { agent, request, client: second.client };
+}
+
+// Another app's MCP server: it accepts only Triad tokens issued for its own URL.
+function toolsServer(issuer: Issuer) {
+  return async (request: Request): Promise<Response> => {
+    if (request.url === TOOLS_METADATA) {
+      return Response.json(RESOURCE_METADATA[TOOLS_METADATA]);
+    }
+
+    const keys = createLocalJWKSet(await (await issuer.fetch("/api/auth/jwks")).json());
+    const token = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";
+    const verified = await jwtVerify(token, keys, {
+      issuer: `${ISSUER}/api/auth`,
+      audience: TOOLS_MCP,
+      typ: "at+jwt",
+    }).catch(() => undefined);
+    if (!verified) {
+      return new Response(null, {
+        status: 401,
+        headers: { "www-authenticate": `Bearer resource_metadata="${TOOLS_METADATA}"` },
+      });
+    }
+
+    const server = new McpServer({ name: "tools", version: "1.0.0" });
+    server.registerTool("whoami", { description: "Return the Triad account" }, () => ({
+      content: [{ type: "text", text: String(verified.payload.account_sub) }],
+    }));
+
+    return createMcpHandler(() => server, { responseMode: "json" }).fetch(request);
+  };
+}
+
+function registerResource(issuer: Issuer, resource: string) {
+  return issuer.fetch("/api/auth/oauth2/resources", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ resource }),
+  });
 }
 
 it(
@@ -494,6 +559,75 @@ it("serves a client of an earlier revision through the SDK's stateless fallback"
   expect(sessions.structuredContent).toEqual({
     sessions: [expect.objectContaining({ current: true })],
   });
+});
+
+it(
+  "signs an agent in to another app's MCP server once that server is registered",
+  { timeout: 30_000 },
+  async () => {
+    const issuer = await createIssuer();
+    const signIn = await keyIdentity(issuer);
+    const cookie = await signIn();
+    const tools = toolsServer(issuer);
+    const fetch = (input: RequestInfo | URL, init?: RequestInit) =>
+      new URL(input instanceof Request ? input.url : input, ISSUER).origin === TOOLS
+        ? tools(new Request(input, init))
+        : issuer.fetch(input, init);
+    const agent = new Agent();
+
+    const unregistered = connect(issuer, agent, TOOLS_MCP, fetch);
+    await expect(unregistered.ready).rejects.toBeInstanceOf(UnauthorizedError);
+    const request = agent.authorizationUrl;
+    expect(request?.origin).toBe(ISSUER);
+    expect(request?.searchParams.get("resource")).toBe(TOOLS_MCP);
+    const refused = await issuer.fetch(`${request?.pathname}${request?.search}`, {
+      headers: { cookie },
+    });
+    expect(new URL(refused.headers.get("location") ?? "").searchParams.get("error")).toBe(
+      "invalid_target",
+    );
+
+    const registered = await registerResource(issuer, TOOLS_MCP);
+    expect(registered.status).toBe(200);
+    await expect(registered.json()).resolves.toMatchObject({
+      resource: TOOLS_MCP,
+      resource_name: "Tools",
+      authorization_servers: [`${ISSUER}/api/auth`],
+    });
+
+    const first = connect(issuer, agent, TOOLS_MCP, fetch);
+    await expect(first.ready).rejects.toBeInstanceOf(UnauthorizedError);
+    await first.transport.finishAuth(await approve(issuer, cookie, agent));
+    const token = decodeJwt((await agent.tokens())?.access_token ?? "");
+    expect(token).toMatchObject({ aud: expect.arrayContaining([TOOLS_MCP]), scope: "openid" });
+
+    const { client, ready } = connect(issuer, agent, TOOLS_MCP, fetch);
+    await ready;
+    await expect(client.callTool({ name: "whoami", arguments: {} })).resolves.toMatchObject({
+      content: [{ type: "text", text: token.account_sub }],
+    });
+    const triad = await issuer.fetch("/api/account/sessions", {
+      headers: { authorization: `Bearer ${(await agent.tokens())?.access_token}` },
+    });
+    expect(triad.status).toBe(401);
+  },
+);
+
+it("registers only a resource whose metadata names Triad and asks for its scopes", async () => {
+  const issuer = await createIssuer();
+  const refusals = {
+    "https://elsewhere.example.net/mcp": "invalid_target",
+    "https://scoped.example.net/mcp": "invalid_scope",
+    "https://unpublished.example.net/mcp": "invalid_target",
+    "http://tools.example.net/mcp": "invalid_target",
+    [MCP]: "invalid_target",
+  };
+
+  for (const [resource, error] of Object.entries(refusals)) {
+    const response = await registerResource(issuer, resource);
+    expect(response.status, resource).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error });
+  }
 });
 
 it("serves the issuer metadata where RFC 8414 clients look first", async () => {
