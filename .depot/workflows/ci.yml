@@ -46,6 +46,7 @@ jobs:
     outputs:
       deployed: ${{ steps.preview.outputs.current }}
       verify: ${{ steps.preview.outputs.verify }}
+      screens: ${{ steps.preview.outputs.screens }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,8 +62,9 @@ jobs:
         run: |
           current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
           if [[ "$current" == "$EXPECTED" ]]; then echo current=true >> "$GITHUB_OUTPUT"; fi
-          verify=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' | bash scripts/ci/verify-needed.sh)
-          echo "verify=$verify" >> "$GITHUB_OUTPUT"
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          echo "verify=$(bash scripts/ci/verify-needed.sh <<< "$files")" >> "$GITHUB_OUTPUT"
+          echo "screens=$(bash scripts/ci/screens-changed.sh <<< "$files")" >> "$GITHUB_OUTPUT"
       - if: steps.preview.outputs.current == 'true'
         run: pnpm exec alchemy deploy --stage "$STAGE"
         env:
@@ -93,7 +95,7 @@ jobs:
             Site and issuer — ${{ env.VITE_AUTH_ORIGIN }}
             Accounts — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
 
-  # Proves in headless Chromium that the preview of this commit works end to end. Required to merge.
+  # Proves over HTTP that the preview of this commit works end to end. Required to merge.
   # A pull request that changes only docs, CI files or Markdown files skips it.
   verify:
     needs: [check, test, preview]
@@ -111,8 +113,33 @@ jobs:
       - uses: ./.depot/actions/verify
         with:
           commit: ${{ github.event.pull_request.head.sha }}
+      - if: always()
+        uses: ./.depot/actions/verify-report
+        with:
+          pr: ${{ github.event.pull_request.number }}
+
+  # Screenshots each screen of the preview on a phone and on a desktop, in its own comment. Not
+  # required to merge. It runs only when a pull request changes a screen of the Accounts app or the site.
+  verify-ui:
+    needs: [preview]
+    if: needs.preview.outputs.deployed == 'true' && needs.preview.outputs.screens == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: depot-ubuntu-24.04-4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.depot/actions/setup
+      - run: bash scripts/ci/stage.sh pr-${{ github.event.pull_request.number }}
+      - uses: ./.depot/actions/verify-ui
+        with:
+          commit: ${{ github.event.pull_request.head.sha }}
           token: ${{ secrets.VERIFY_COMMENT_TOKEN }}
       - if: always()
         uses: ./.depot/actions/verify-report
         with:
           pr: ${{ github.event.pull_request.number }}
+          marker: triad-auth-verify-ui
+          folder: verify-ui

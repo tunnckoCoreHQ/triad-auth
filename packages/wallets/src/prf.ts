@@ -1,6 +1,6 @@
-import type { WalletProfileId } from "./profiles";
-import { signPrfWallet } from "./signatures";
-import { base64UrlDecode } from "./utils";
+import type { WalletProfileId } from "./profiles.ts";
+import { signPrfWallet } from "./signatures.ts";
+import { base64UrlDecode } from "./utils.ts";
 
 const isByte = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 255;

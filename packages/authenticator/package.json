@@ -1,0 +1,22 @@
+{
+  "name": "authenticator",
+  "private": true,
+  "description": "A software WebAuthn authenticator with P-256, ML-DSA and PRF passkeys, for the unit tests and the live verification",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "catalog:crypto",
+    "@simplewebauthn/server": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:types",
+    "typescript": "catalog:types"
+  }
+}

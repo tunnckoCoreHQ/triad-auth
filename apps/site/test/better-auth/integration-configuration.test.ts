@@ -129,6 +129,13 @@ describe("Triad Better Auth integration configuration", () => {
     });
   });
 
+  it("turns the rate limits off only on a stage that asks for it", () => {
+    expect(createTriadConfiguration(createEnv()).rateLimit.enabled).toBe(true);
+    expect(createTriadConfiguration(createEnv({ RATE_LIMITS: "off" })).rateLimit.enabled).toBe(
+      false,
+    );
+  });
+
   it("always configures the Accounts resource", () => {
     const configuration = createTriadConfiguration(createEnv());
     const providerPlugin = requireOAuthProviderPlugin(configuration.plugins);

@@ -15,4 +15,6 @@ export interface Env {
   AGENTID_CLIENT_ID: string;
   AGENTID_CLIENT_SECRET: string;
   OAUTH_PROXY_SECRET?: string;
+  // "off" on preview stages, so the live verification runs its flows at once without waits.
+  RATE_LIMITS?: "off";
 }

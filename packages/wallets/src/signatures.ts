@@ -22,8 +22,8 @@ import {
 import { equalBytes } from "@scure/btc-signer/utils.js";
 import { verifyMessage } from "viem";
 
-import { walletDerivationPath, walletProfile, type WalletProfileId } from "./profiles";
-import { concatenateBytes, uint32BigEndian } from "./utils";
+import { walletDerivationPath, walletProfile, type WalletProfileId } from "./profiles.ts";
+import { concatenateBytes, uint32BigEndian } from "./utils.ts";
 
 interface WalletSignature {
   address: string;

@@ -61,6 +61,8 @@ await Worker("issuer", {
   bindings: {
     ...secrets,
     AUTH_ORIGIN: `https://${issuer}`,
+    // The live verification runs its flows at once against a preview, so a preview has no rate limits.
+    ...(preview ? { RATE_LIMITS: "off" } : {}),
     DB: database,
     ASSETS: await Assets({ path: "apps/site/dist" }),
   },

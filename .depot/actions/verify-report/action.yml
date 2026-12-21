@@ -1,5 +1,5 @@
 name: Report the live verification
-description: Writes the report of the verify action into a comment on the pull request. CI keeps one comment per marker and pull request and edits it in place.
+description: Writes the report of the verify or verify-ui action into a comment on the pull request. CI keeps one comment per marker and pull request and edits it in place.
 
 inputs:
   pr:
@@ -8,6 +8,9 @@ inputs:
   marker:
     description: Tells this comment apart from the other comments of CI.
     default: triad-auth-verify
+  folder:
+    description: The folder in the runner temp folder that holds report.md.
+    default: verify
 
 runs:
   using: composite
@@ -20,10 +23,11 @@ runs:
         REPO: ${{ github.repository }}
         PR: ${{ inputs.pr }}
         MARKER: ${{ inputs.marker }}
+        FOLDER: ${{ inputs.folder }}
       run: |
-        report="$RUNNER_TEMP/verify/report.md"
+        report="$RUNNER_TEMP/$FOLDER/report.md"
         if [ ! -f "$report" ]; then
-          mkdir -p "$RUNNER_TEMP/verify"
+          mkdir -p "$RUNNER_TEMP/$FOLDER"
           printf '### ❌ Live verification did not finish\n\nThe job log tells why.\n' > "$report"
         fi
         marker="<!-- $MARKER -->"

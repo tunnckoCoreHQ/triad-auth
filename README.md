@@ -10,7 +10,8 @@ Triad is an OAuth and OpenID Connect issuer for people and agents. The [docs](ht
 | `apps/accounts` | A second Worker and OAuth client: every interactive screen and the account dashboard. |
 | `packages/identity` | Identity Sources, scopes and passkey usernames, shared by both apps. |
 | `packages/wallets` | Wallet profiles and signatures, shared by both apps. |
-| `packages/verify` | The live verification that CI runs against a deployed stage. |
+| `packages/authenticator` | A software WebAuthn authenticator with P-256, ML-DSA and PRF passkeys, for the unit tests and the live verification. |
+| `packages/verify` | The live verification that CI runs against a deployed stage, and the screenshots of its screens. |
 | `alchemy.run.ts` | The Workers, domains and D1 database of each stage. |
 
 ## Stages
@@ -23,11 +24,13 @@ Triad is an OAuth and OpenID Connect issuer for people and agents. The [docs](ht
 
 Depot CI deploys each stage:
 
-- **Pull request:** `check`, `test`, a preview with its own database, then `verify` against that preview. All four are required, and pull requests merge through the merge queue. A pull request that changes only docs, CI files or Markdown files skips `verify`.
+- **Pull request:** `check`, `test`, a preview with its own database, then `verify` against that preview. All four are required, and pull requests merge through the merge queue. A pull request that changes only docs, CI files or Markdown files skips `verify`. A pull request that changes a screen of the Accounts app or the site also runs `verify-ui`, which is not required.
 - **Merge to `master`:** deploys nightly, then runs `verify` against it. A pass adds a comment to the merged pull request. A failure shows its report in the failed check.
 - **Release pull request:** merging it tags the version and deploys production from that tag. Production moves to this repository with the first release ([#11](https://github.com/tunnckoCoreHQ/triad-auth/issues/11)).
 
-The `verify` job drives the stage in headless Chromium with virtual passkeys and deletes every account it makes. It screenshots each screen on a phone and on a desktop. The screenshots appear in its comments through the `VERIFY_COMMENT_TOKEN` secret, because GitHub accepts image uploads only from a personal token.
+The `verify` job runs its flows at the same time in Node, over HTTP and without a browser: passkey sign-up and sign-in with each key type, with and without PRF, wallets, the Key Identity Source, OAuth and device codes, the account API, MCP, sessions, several accounts and token renewal. Its passkeys come from `packages/authenticator`. It deletes every account it makes. A preview has no rate limits, so the flows do not wait; on nightly, a rate-limited request waits as long as the issuer asks.
+
+The `verify-ui` job screenshots each screen on a phone and on a desktop in headless Chromium and posts them in a comment of its own. The screenshots appear through the `VERIFY_COMMENT_TOKEN` secret, because GitHub accepts image uploads only from a personal token.
 
 ## Develop
 
