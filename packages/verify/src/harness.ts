@@ -9,6 +9,7 @@ export class Flow {
   readonly stage: Stage;
   readonly trace: Trace = [];
   readonly accounts: Account[] = [];
+  readonly browsers: Browser[] = [];
   steps = 0;
   failure: Failure | undefined;
 
@@ -19,7 +20,10 @@ export class Flow {
 
   // A new browser: its own cookies, so its own Triad sessions.
   browser(origin?: string): Browser {
-    return new Browser(this.stage, this.trace, origin);
+    const browser = new Browser(this.stage, this.trace, origin);
+    this.browsers.push(browser);
+
+    return browser;
   }
 
   // Keeps an account, so a failed step deletes it.
@@ -46,7 +50,12 @@ export class Flow {
   }
 
   async cleanUp(): Promise<void> {
-    await cleanUp(this.accounts);
+    await cleanUp(this.accounts, this.browsers);
+  }
+
+  // Whether the Issuer answered any request of the flow with a server error.
+  serverError(): boolean {
+    return this.trace.some((line) => / → 5\d\d$/.test(line));
   }
 }
 

@@ -120,21 +120,37 @@ const started = Date.now();
 const seconds = (since: number) => `${((Date.now() - since) / 1_000).toFixed(1)} s`;
 console.log(`Node ${process.version} against ${stage.issuer} and ${stage.accounts}`);
 
+async function runFlow(proof: Proof) {
+  const flow = new Flow(proof.name, stage);
+  const flowStarted = Date.now();
+  await proof.run(flow).catch(() => undefined);
+
+  return { proof, flow, time: seconds(flowStarted) };
+}
+
+const firstRuns = await Promise.all(proofs.map(runFlow));
+// The accounts of a failed flow go after every flow ends, so a moment in which the stage refuses
+// every request has passed.
+await Promise.all(firstRuns.filter(({ flow }) => flow.failure).map(({ flow }) => flow.cleanUp()));
+// A storage event of the database can make the Issuer answer HTTP 500 to every request for a
+// moment. A flow that got a 5xx runs once more from the start, with new accounts. A bug fails again.
 const results = await Promise.all(
-  proofs.map(async (proof) => {
-    const flow = new Flow(proof.name, stage);
-    const flowStarted = Date.now();
-    try {
-      await proof.run(flow);
-    } catch {
-      await flow.cleanUp();
+  firstRuns.map(async (first) => {
+    if (!first.flow.failure || !first.flow.serverError()) {
+      return { ...first, firstFailure: undefined };
+    }
+    console.log(`again ${first.proof.name}: the Issuer answered HTTP 5xx`);
+    const second = await runFlow(first.proof);
+    if (second.flow.failure) {
+      await second.flow.cleanUp();
     }
 
-    return { proof, flow, time: seconds(flowStarted) };
+    return { ...second, firstFailure: first.flow.failure };
   }),
 );
 
 const failures = results.filter(({ flow }) => flow.failure);
+const again = results.filter(({ firstFailure }) => firstFailure);
 const steps = results.reduce((sum, { flow }) => sum + flow.steps, 0);
 const host = new URL(stage.issuer).host;
 const limits = ledger.limited
@@ -147,16 +163,27 @@ writeFileSync(
       ? `### ❌ Live verification failed on ${host}`
       : `### ✅ Live verification passed on ${host}`,
     "",
-    `Node ${process.version} over HTTP · ${proofs.length} flows at once · ${steps} steps · ${ledger.requests} requests · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits} · ${ledger.unanswered} requests sent again after no answer`,
+    `Node ${process.version} over HTTP · ${proofs.length} flows at once · ${steps} steps · ${ledger.requests} requests · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits} · ${ledger.unanswered} requests sent again after no answer · ${again.length} flows run again after an Issuer 5xx`,
     "",
     ...failures.flatMap(({ proof, flow }) => (flow.failure ? [explain(proof, flow.failure)] : [])),
     "| | Proof | Steps | Time |",
     "| --- | --- | --- | --- |",
     ...results.map(
-      ({ proof, flow, time }) =>
-        `| ${flow.failure ? "❌" : "✅"} | ${proof.proof} | ${flow.steps} | ${time} |`,
+      ({ proof, flow, time, firstFailure }) =>
+        `| ${flow.failure ? "❌" : "✅"}${firstFailure ? " on the second run" : ""} | ${proof.proof} | ${flow.steps} | ${time} |`,
     ),
     "",
+    ...(again.length
+      ? [
+          "<details><summary>The first runs that the Issuer answered with HTTP 5xx</summary>",
+          "",
+          ...again.flatMap(({ proof, firstFailure }) =>
+            firstFailure ? [explain(proof, firstFailure)] : [],
+          ),
+          "</details>",
+          "",
+        ]
+      : []),
   ].join("\n"),
 );
 console.log(failures.length ? "FAILED" : "PASS");

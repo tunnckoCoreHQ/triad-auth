@@ -1,5 +1,7 @@
 // What the pages of the Accounts app send to the Issuer, done over HTTP. Each helper names the Accounts app
 // module that it follows, so a change there shows which helper to change.
+import { setTimeout as sleep } from "node:timers/promises";
+
 import type { Authenticator, KeyType } from "authenticator";
 import { KEY_TYPES } from "authenticator";
 import { passkeyWebAuthnUserId } from "identity/passkey-username";
@@ -284,31 +286,68 @@ export async function deleteAccount(account: Account): Promise<void> {
   }
 }
 
-// After a failed step: deletes each account that the flow made and did not delete yet.
-export async function cleanUp(accounts: Account[]): Promise<void> {
+export type DeviceSession = { account: string; token: string };
+
+// The accounts that the browser is signed in to (device-sessions.ts loadSessions). Listing also
+// drops the cookie of an account that is gone.
+export async function deviceSessions(browser: Browser): Promise<DeviceSession[]> {
+  const response = await browser.call("/api/auth/multi-session/list-device-sessions");
+  const sessions: unknown = await response.json().catch(() => undefined);
+  if (!response.ok || !Array.isArray(sessions)) {
+    throw new Error(`device sessions: HTTP ${response.status} ${JSON.stringify(sessions)}`);
+  }
+
+  return sessions.map((item) => ({
+    account: text(field(item, "user"), "id"),
+    token: text(field(item, "session"), "token"),
+  }));
+}
+
+// After a failed flow: deletes each account that the flow kept, and each account that one of its
+// browsers is still signed in to, also one whose sign-up failed after the account was made. The
+// stage can refuse every request for a moment, so each account gets three tries.
+export async function cleanUp(accounts: Account[], browsers: Browser[]): Promise<void> {
+  const left = new Map<string, Account>();
   for (const account of accounts) {
-    if (account.deleted) {
-      continue;
+    if (!account.deleted) {
+      left.set(account.id, account);
     }
-    try {
-      if (!account.token) {
-        const sessions: unknown = await (
-          await account.browser.call("/api/auth/multi-session/list-device-sessions")
-        ).json();
-        const session = Array.isArray(sessions)
-          ? sessions.find((item) => field(field(item, "user"), "id") === account.id)
-          : undefined;
-        await account.browser.call("/api/auth/multi-session/set-active", {
-          json: { sessionToken: field(field(session, "session"), "token") },
-        });
-        await openAccounts(account);
+  }
+  for (const browser of browsers) {
+    for (const { account } of await deviceSessions(browser).catch(() => [])) {
+      if (!left.has(account) && !accounts.some(({ id, deleted }) => id === account && deleted)) {
+        left.set(account, { id: account, browser });
       }
-      await deleteAccount(account);
-      console.log(`cleanup: deleted ${account.id}`);
-    } catch (error) {
-      console.log(
-        `cleanup: ${account.id}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    }
+  }
+  for (const account of left.values()) {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        if (!account.token) {
+          const session = (await deviceSessions(account.browser)).find(
+            ({ account: id }) => id === account.id,
+          );
+          if (!session) {
+            throw new Error("no browser of the flow is signed in to it");
+          }
+          await account.browser.post("/api/auth/multi-session/set-active", {
+            sessionToken: session.token,
+          });
+          await openAccounts(account);
+        }
+        await deleteAccount(account);
+        console.log(`cleanup: deleted ${account.id}`);
+        break;
+      } catch (error) {
+        // A refused token goes, so the next try gets a new one from the session.
+        account.token = undefined;
+        console.log(
+          `cleanup: ${account.id}, try ${attempt}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        if (attempt < 3) {
+          await sleep(3_000);
+        }
+      }
     }
   }
 }
