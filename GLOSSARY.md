@@ -6,6 +6,8 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Account Holder**: The person or AI agent who controls a Triad Account and approves its actions. _Avoid_: User
 
+**Agent Owner**: The person who owns an AI agent that signs in with AgentID. The agent, not its owner, is the Account Holder. _Avoid_: Account Holder
+
 **Triad Account**: An independent Triad identity anchored to one Identity Source. One Account Holder may control several Triad Accounts, but Triad does not link them. _Avoid_: User, profile, provider account
 
 **Identity Source**: The origin of a Triad Account: Google, GitHub, Twitter, AgentID, EVM, Solana, Bitcoin, Passkey, or Key. _Avoid_: Provider when referring to all Identity Sources
@@ -18,7 +20,7 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Bitcoin Identity Source**: A Bitcoin address that anchors a Triad Account through signatures. Each address type is a separate source. Its provider value is `btc` and its Source Subject prefix is `pid_btc_`. It cannot contain Passkeys or derive a PRF wallet. _Avoid_: Bitcoin Wallet Profile
 
-**Key Identity Source**: A key holder that anchors a Triad Account through its Key Event Log, with no wallet, browser, or person. Its Source Identifier is the digest of the Inception Event. Also known as "Keys Source Account".
+**Key Identity Source**: A key pair that anchors a Triad Account through its Key Event Log, with no wallet, browser, or person. Its provider value is `key`, its Source Subject prefix is `pid_key_`, and its Source Identifier is the digest of the Inception Event. It cannot attach Passkeys or wallets, or derive a PRF wallet. _Avoid_: Keys Source Account
 
 **Key Event Log**: The ordered, hash-linked list of an Inception Event and any Rotation Events or Deactivation Event for one Key Identity Source. Its last event names the current key until deactivation.
 
@@ -30,9 +32,17 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Deactivated Account**: A Triad Account from a Key Identity Source whose Key Event Log ends with a Deactivation Event. It has no sessions, cannot sign in, and accepts no more events. Its account identifier is never reused. Deactivation cannot be undone.
 
-**Source Identifier**: The immutable identifier supplied or proven by an Identity Source. It establishes continuity with that source. For a Passkey Identity Source, it is the SHA-256 digest of the Identity Passkey's canonical COSE public key. The canonical encoding includes the key type, algorithm, curve when applicable, and public-key components. It supports EC2, OKP, and RSA Passkeys. _Avoid_: Username, email
+**Source Identifier**: The immutable identifier supplied or proven by an Identity Source. It establishes continuity with that source. For a Passkey Identity Source, it is the SHA-256 digest of the Identity Passkey's canonical COSE public key. The canonical encoding includes the key type, algorithm, curve when applicable, and public-key components. It supports AKP, EC2, OKP, and RSA Passkeys. _Avoid_: Username, email
 
 **Profile Data**: Optional descriptive data supplied by an Identity Source, such as email, handle, name, or avatar. Profile Data does not establish account identity. _Avoid_: Identity, account
+
+**Passkey Username**: The unique name of a Triad Account whose Identity Source is an Identity Passkey. It is the name the Account Holder picks, plus a random suffix from Triad. The `handle` scope discloses it. _Avoid_: Display name
+
+## Triad services
+
+**Issuer**: The part of Triad that authenticates Triad Accounts, holds Triad Sessions, and issues tokens and Wallet Authorization Receipts. The Accounts app shows every screen of its flows. _Avoid_: Authorization server, provider
+
+**Accounts app**: The Triad web app that shows every screen an Account Holder sees: sign-in, account selection, Consent, Device Request approval, and Wallet Authorization. It is also the Client Application through which an Account Holder manages the Triad Sessions, Connected Apps, Passkeys, and Attached Wallets of a Triad Account, or deletes the account. _Avoid_: Triad Accounts, Accounts, dashboard, Issuer
 
 ## Identity subjects
 
@@ -52,25 +62,27 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Protected Resource**: The API or service for which a Client Application requests authorization. _Avoid_: Client Application, authorization server
 
-**Disclosure Scope**: A named permission to disclose a defined set of Identity Claims. _Avoid_: Claim, provider scope
+**Account API**: The Protected Resource through which a Client Application manages one Triad Account under Account Scopes. Its MCP server is a separate Protected Resource with the same operations.
+
+**Disclosure Scope**: A named permission to disclose a defined set of Identity Claims. _Avoid_: Claim, provider scope, Account Scope
+
+**Account Scope**: A named permission for one kind of operation on the Account API, such as listing Triad Sessions or deleting the Triad Account. _Avoid_: Disclosure Scope
 
 **Identity Claim**: A statement about a Triad Account that Triad may disclose under an approved Disclosure Scope. _Avoid_: Profile Data
 
-**Consent**: An Account Holder's approval for a Client Application to receive specific Disclosure Scopes for a Protected Resource. _Avoid_: Sign-in
+**Consent**: An Account Holder's approval for a Client Application to receive specific Disclosure Scopes and Account Scopes for a Protected Resource. _Avoid_: Sign-in
 
-**Triad Session**: An authenticated interaction with one Triad Account. _Avoid_: OAuth token, account
+**Connected App**: A Client Application that holds a Consent from a Triad Account. _Avoid_: Authorized app, linked app
+
+**Triad Session**: An authenticated interaction with one Triad Account. A browser can hold Triad Sessions for several Triad Accounts at once. _Avoid_: OAuth token, account
 
 ## Device authorization
 
-**Device Request**: An authorization request started on one device and approved in an authenticated browser with a matching User Code. _Avoid_: Browser session
+**Device Request**: An authorization request that a registered Client Application starts on one device and an Account Holder approves in an authenticated browser with a matching User Code. It grants scoped OAuth tokens. _Avoid_: Browser session, Client Device Request, First-Party Device Request
 
 **User Code**: The short value an Account Holder compares and enters to approve a Device Request. _Avoid_: Device Code
 
 **Device Code**: The private value that the requesting device redeems after approval. _Avoid_: User Code
-
-**First-Party Device Request**: A Device Request that creates a Triad Session for Triad software. _Avoid_: Client Device Request
-
-**Client Device Request**: A Device Request that grants scoped OAuth tokens to a registered Client Application. _Avoid_: First-Party Device Request
 
 ## Passkeys and wallets
 
@@ -82,7 +94,9 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Attached Wallet**: A wallet the Account Holder owns, added to a Triad Account whose Identity Source is a Social Provider or Passkey by signing a Sign in With X message. It signs in to the same Triad Account, and the account can share its address as the `wallet` claim. One wallet belongs to one Triad Account only, and a Derived Wallet cannot be attached. _Avoid_: Derived Wallet, linked account, Identity Source
 
-**Wallet Capability**: The persisted state established after an exact stored Passkey produces a user-verified assertion with PRF output and the resulting Derived Wallet signs the bound capability envelope. Wallet Capability filters which Passkeys Triad offers for Wallet Authorization; it never replaces proof during a Wallet Authorization Request. _Avoid_: Verified Passkey, PRF-capable registration, wallet candidate
+**Shared Wallet**: The one wallet address that a Client Application receives as the `wallet` claim. The Account Holder chooses it for each Client Application from the account's wallet Identity Source and Attached Wallets. _Avoid_: Disclosed wallet, default wallet
+
+**Wallet Capability**: The persisted state established after an exact stored Passkey produces a user-verified assertion with PRF output and the resulting Derived Wallet signs the bound capability envelope. Wallet Capability filters which Passkeys Triad offers for Wallet Authorization; it never replaces proof during a Wallet Authorization Request. The Account Holder can disable it, and enabling it again gives the same Derived Wallets. _Avoid_: Verified Passkey, PRF-capable registration, wallet candidate
 
 **Wallet Passkey**: An Identity Passkey or Attached Passkey with Wallet Capability. _Avoid_: Wallet, Identity Source, login Passkey
 
@@ -112,7 +126,7 @@ Triad mediates authentication and selective identity disclosure between an Accou
 
 **Derivation Path**: The standard path resolved from a Wallet Profile and Account Index. A Client Application does not supply it directly. _Avoid_: Raw path, Account Index
 
-**Account Index**: A client-selected position within a Wallet Profile's path template. It defaults to zero when omitted. _Avoid_: Derivation Path
+**Account Index**: A client-selected position within a Wallet Profile's path template. It defaults to zero when omitted. _Avoid_: Derivation Path, wallet number
 
 **Derived Wallet**: The signing key and address derived from a Wallet Seed, Wallet Profile, and Account Index. _Avoid_: Wallet Seed, Wallet Passkey
 

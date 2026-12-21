@@ -3,7 +3,7 @@ title: Device authorization
 description: Sign in from a command-line tool, a TV or an agent, and let the Account Holder approve in a browser.
 ---
 
-A Client Device Request starts on a device without a usable browser. The Account Holder approves it in a browser with a matching User Code, and the device receives scoped OAuth tokens. The browser keeps its Triad Session. The device never receives it.
+A Device Request starts on a device without a usable browser. The Account Holder approves it in a browser with a matching User Code, and the device receives scoped OAuth tokens. The browser keeps its Triad Session. The device never receives it.
 
 ## Register the client
 
@@ -39,7 +39,7 @@ Show `verification_uri` and `user_code`, or `verification_uri_complete` as a lin
 
 ## Approve in the browser
 
-Triad Accounts asks for the User Code at `{{accounts}}/device` and sends the Account Holder through sign-in and consent. The consent screen shows the client, the requested scopes and the Protected Resource. The Account Holder approves or denies the request.
+The Accounts app asks for the User Code at `{{accounts}}/device` and sends the Account Holder through sign-in and consent. The consent screen shows the client, the requested scopes and the Protected Resource. The Account Holder approves or denies the request.
 
 ## Poll for tokens
 

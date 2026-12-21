@@ -3,7 +3,7 @@ title: Account API and MCP
 description: Manage Triad Sessions, connected Client Applications, passkeys, wallets and the Triad Account over HTTP or as MCP tools.
 ---
 
-The account API is the Protected Resource at `{{issuer}}/api/account`. Accounts, direct HTTP calls and MCP tools use the same operations and the same scope checks. Its [protected resource metadata]({{issuer}}/.well-known/oauth-protected-resource/api/account) names the issuer and the supported scopes.
+The account API is the Protected Resource at `{{issuer}}/api/account`. The Accounts app, direct HTTP calls and MCP tools use the same operations and the same scope checks. Its [protected resource metadata]({{issuer}}/.well-known/oauth-protected-resource/api/account) names the issuer and the supported scopes.
 
 ## Get a token
 
@@ -67,7 +67,7 @@ The `WWW-Authenticate` header of an `invalid_token` response links the protected
 
 The MCP server at `{{issuer}}/api/account/mcp` uses MCP revision [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28) over Streamable HTTP. It keeps no session. Every request is a `POST` that carries its protocol version and client capabilities in `_meta`, and the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers. `server/discover` returns the supported versions, the capabilities and the server name. Clients of earlier revisions that start with `initialize` still work, one request at a time.
 
-Each operation in the OpenAPI document is one tool with the same name, so an agent can do everything a person can do in Accounts. A tool takes the path parameters and the body fields of its operation as arguments, so `revokeSession` takes `{ "id": "..." }`. A tool whose operation returns JSON declares an `outputSchema` and returns the JSON as `structuredContent` and as text. The other tools return the text `Done`. Tools that read are marked `readOnlyHint`, and tools that delete are marked `destructiveHint`. Any client may cache `server/discover` and `tools/list` for one hour.
+Each operation in the OpenAPI document is one tool with the same name, so an agent can do everything a person can do in the Accounts app. A tool takes the path parameters and the body fields of its operation as arguments, so `revokeSession` takes `{ "id": "..." }`. A tool whose operation returns JSON declares an `outputSchema` and returns the JSON as `structuredContent` and as text. The other tools return the text `Done`. Tools that read are marked `readOnlyHint`, and tools that delete are marked `destructiveHint`. Any client may cache `server/discover` and `tools/list` for one hour.
 
 ```sh
 curl -X POST {{issuer}}/api/account/mcp \
@@ -105,6 +105,6 @@ Both challenges carry `resource_metadata`.
 
 ## WebMCP
 
-Accounts also works for an agent inside the browser, such as a browser extension or a computer use agent. In a browser with [WebMCP](https://github.com/webmachinelearning/webmcp), every screen registers the tools `snapshot`, `query` and `act`. The agent reads the screen with the first two and presses, types and selects with `act`. It can do what the signed-in person can do, from sign-in and consent to deleting the account, and it needs no token.
+The Accounts app also works for an agent inside the browser, such as a browser extension or a computer use agent. In a browser with [WebMCP](https://github.com/webmachinelearning/webmcp), every screen registers the tools `snapshot`, `query` and `act`. The agent reads the screen with the first two and presses, types and selects with `act`. It can do what the signed-in person can do, from sign-in and consent to deleting the account, and it needs no token.
 
 A control that changes the account carries a sentence that says what it does. Passkey and wallet prompts still belong to the browser and the wallet.
