@@ -74,8 +74,8 @@ Register again after you change `resource_name`.
 
 <Steps>
   <Step title="It finds Triad">
-    It calls your server, gets the `401`, reads your metadata and then the [issuer metadata](
-    {{ issuer }}/api/auth/.well-known/openid-configuration).
+    It calls your server, gets the `401` and reads your metadata. Then it reads the [issuer
+    metadata]({{ issuer }}/api/auth/.well-known/openid-configuration).
   </Step>
   <Step title="It identifies itself">
     It uses the URL of its [Client ID Metadata Document](/sign-in#client-id-metadata-document) as
@@ -105,4 +105,4 @@ Refuse every other token, also a valid Triad token for another resource. The tok
 
 The token carries `scope` and the three [identifiers](/#identifiers). `pairwise_sub` belongs to the MCP client, so one Account Holder has a different `pairwise_sub` in each MCP client. Use `account_sub` to recognize the Account Holder in every MCP client.
 
-A token for your server carries only Disclosure Scopes. Triad removes the [account scopes](/scopes#account-scopes) from it, and the [Account API](/account-api) refuses it.
+A token for your server carries only Disclosure Scopes. Triad removes the [Account Scopes](/scopes#account-scopes) from it, and the [Account API](/account-api) refuses it.
