@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button as Control } from "@ui-sdk/react/button";
 import { ArrowRight, KeyRound, Laptop, Layers, WalletMinimal } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { WALLET_NAMES } from "wallets/profiles";
@@ -11,6 +10,7 @@ import { ConfirmDialog } from "../../components/confirm-dialog";
 import { FinalAction } from "../../components/final-action";
 import { Identifier } from "../../components/identifier";
 import { ROW_LINK } from "../../components/rows";
+import { Button } from "../../components/ui/button";
 import { useDashboard } from "../../dashboard";
 import { forgetAccount, sessionName, sourceName } from "../../device-sessions";
 import { formatDay, shortId } from "../../utils";
@@ -133,7 +133,8 @@ function Section({
 }) {
   return (
     <section className="border-rule bg-surface flex min-w-0 flex-col border">
-      <Control
+      <Button
+        variant="link"
         render={<Link to={to} />}
         className="border-rule hover:text-signal flex min-h-14 items-center gap-3 border-b px-4 sm:px-6"
       >
@@ -143,7 +144,7 @@ function Section({
         <span className="text-lg font-bold">{title}</span>
         <span className="text-muted font-mono text-sm">{lines.length}</span>
         <ArrowRight className="text-muted ml-auto size-4" aria-hidden="true" />
-      </Control>
+      </Button>
       <ul className="py-2">
         {lines.slice(0, SHOWN).map(({ key, name, detail, link }) => (
           <li
@@ -151,9 +152,13 @@ function Section({
             className="has-[a]:hover:bg-ink relative flex min-h-11 min-w-0 items-center justify-between gap-4 px-4 sm:px-6"
           >
             {link ? (
-              <Control render={link} className={`${ROW_LINK} min-w-0 truncate font-semibold`}>
+              <Button
+                variant="link"
+                render={link}
+                className={`${ROW_LINK} min-w-0 truncate font-semibold`}
+              >
                 {name}
-              </Control>
+              </Button>
             ) : (
               <span className="truncate font-semibold">{name}</span>
             )}

@@ -1,11 +1,9 @@
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute } from "@tanstack/react-router";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
 import { PASSKEY_USERNAME_PATTERN } from "identity/passkey-username";
 import { IDENTITY_SOURCE_NAMES, SOCIAL_PROVIDERS } from "identity/sources";
 import { KeyRound, LoaderCircle, UsersRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { hasInjectedWallet } from "wallets/injected";
 import { WALLET_FAMILIES, WALLET_NAMES } from "wallets/profiles";
 
@@ -14,6 +12,8 @@ import { KeyTypeSelect } from "../components/key-type-select";
 import { Badge, Panel, Row } from "../components/panel";
 import { Failure, Loading, Screen, useStep } from "../components/screen";
 import { Button } from "../components/ui/button";
+import { Field, FieldLabel } from "../components/ui/field";
+import { Input } from "../components/ui/input";
 import { loadSessions, sourceName, type DeviceSession } from "../device-sessions";
 import { AUTOMATIC } from "../passkey-keys";
 import {
@@ -70,8 +70,8 @@ function SignIn() {
     return (
       <Screen eyebrow="Triad sign-in" title="Sign" accent="in.">
         <Failure error={request}>
-          <Button asChild variant="outline">
-            <a href="/">Go to Accounts</a>
+          <Button variant="outline" render={<a href="/" />}>
+            Go to Accounts
           </Button>
         </Failure>
       </Screen>
@@ -180,6 +180,7 @@ function Credentials({
 }) {
   const [username, setUsername] = useState("");
   const [keyType, setKeyType] = useState(AUTOMATIC);
+  const usernameId = useId();
   const passkeys = browserSupportsWebAuthn();
   const providers = SOCIAL_PROVIDERS.filter((provider) => supports(request, provider));
   const wallets = WALLET_FAMILIES.filter((family) => supports(request, family));
@@ -276,11 +277,10 @@ function Credentials({
               void step.run("register", () => registerPasskey(request, username, keyType));
             }}
           >
-            <Field className="grid gap-2">
-              <FieldLabel className="text-muted font-mono text-[0.7rem] tracking-widest uppercase">
-                New passkey username
-              </FieldLabel>
+            <Field>
+              <FieldLabel htmlFor={usernameId}>New passkey username</FieldLabel>
               <Input
+                id={usernameId}
                 value={username}
                 onValueChange={setUsername}
                 required
@@ -292,7 +292,6 @@ function Credentials({
                 autoCapitalize="none"
                 spellCheck={false}
                 placeholder="alice"
-                className="border-rule bg-ink placeholder:text-muted/60 focus-visible:border-paper min-h-11 border px-3"
               />
             </Field>
             <KeyTypeSelect value={keyType} onChange={setKeyType} />

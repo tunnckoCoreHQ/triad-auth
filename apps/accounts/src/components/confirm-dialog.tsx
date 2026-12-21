@@ -1,18 +1,20 @@
-import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@ui-sdk/react/alert-dialog";
 import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ReauthenticateError } from "../account";
 import { signIn } from "../auth";
 import { useDashboard } from "../dashboard";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./ui/alert-dialog";
 import { Button, buttonVariants } from "./ui/button";
 
 type Props = {
@@ -47,12 +49,11 @@ export function ConfirmDialog({
       <AlertDialogTrigger className={buttonVariants({ variant })} aria-label={label}>
         {trigger}
       </AlertDialogTrigger>
-      <AlertDialogBackdrop className="bg-ink/80 fixed inset-0 backdrop-blur-sm" />
-      <AlertDialogContent className="border-rule bg-surface text-paper fixed inset-x-0 bottom-0 m-0 grid max-h-[85svh] w-full max-w-none gap-5 overflow-y-auto border-t p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[30rem] sm:-translate-1/2 sm:border">
-        <div className="grid gap-2">
-          <AlertDialogTitle className="text-xl font-bold">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="text-muted">{description}</AlertDialogDescription>
-        </div>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
         <AlertDialogClose
           value="confirm"
           action={onConfirm}
@@ -64,10 +65,8 @@ export function ConfirmDialog({
                   {state.error.message}
                 </p>
               )}
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <AlertDialogClose className={buttonVariants({ variant: "outline" })}>
-                  Cancel
-                </AlertDialogClose>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
                 {state.error instanceof ReauthenticateError ? (
                   <Button
                     data-agent-confirm={confirm}
@@ -86,7 +85,7 @@ export function ConfirmDialog({
                     {state.pending ? pending : action}
                   </button>
                 )}
-              </div>
+              </AlertDialogFooter>
             </div>
           )}
         />

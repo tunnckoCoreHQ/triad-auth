@@ -1,13 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Button as Control } from "@ui-sdk/react/button";
-import {
-  NumberInput,
-  NumberInputControl,
-  NumberInputDecrement,
-  NumberInputGroup,
-  NumberInputIncrement,
-} from "@ui-sdk/react/number-input";
-import { ArrowLeft, KeyRound, LoaderCircle, Minus, Plus } from "lucide-react";
+import { ArrowLeft, KeyRound, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { prfWalletAddress } from "wallets/prf";
 import { walletDerivationPath, walletProfile, type WalletProfileId } from "wallets/profiles";
@@ -19,6 +11,13 @@ import { LongId } from "../../components/long-id";
 import { PageTitle } from "../../components/page-title";
 import { Problem, useAction } from "../../components/panel";
 import { Button } from "../../components/ui/button";
+import {
+  NumberInput,
+  NumberInputControl,
+  NumberInputDecrement,
+  NumberInputGroup,
+  NumberInputIncrement,
+} from "../../components/ui/number-input";
 import { openPasskeyWallet } from "../../credentials";
 import { useDashboard } from "../../dashboard";
 
@@ -39,12 +38,13 @@ function PasskeyWallet() {
 
   return (
     <>
-      <Control
+      <Button
+        variant="link"
         render={<Link to="/wallets" />}
         className="text-muted hover:text-paper -mb-2 flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Wallets
-      </Control>
+      </Button>
       {passkey?.walletCapable ? (
         <Wallet key={passkey.id} passkey={passkey} />
       ) : (
@@ -165,23 +165,10 @@ function Addresses({ root }: { root: Uint8Array<ArrayBuffer> }) {
           max={LAST_INDEX}
           onValueChange={(next) => setIndex(next ?? 0)}
         >
-          <NumberInputGroup className="border-rule bg-ink flex border">
-            <NumberInputDecrement
-              aria-label="Previous wallet"
-              className="hover:text-signal grid size-11 cursor-pointer place-items-center disabled:opacity-40"
-            >
-              <Minus className="size-4" aria-hidden="true" />
-            </NumberInputDecrement>
-            <NumberInputControl
-              aria-label="Wallet number"
-              className="border-rule w-20 border-x bg-transparent text-center font-mono outline-none"
-            />
-            <NumberInputIncrement
-              aria-label="Next wallet"
-              className="hover:text-signal grid size-11 cursor-pointer place-items-center disabled:opacity-40"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-            </NumberInputIncrement>
+          <NumberInputGroup>
+            <NumberInputDecrement aria-label="Previous wallet" />
+            <NumberInputControl aria-label="Wallet number" />
+            <NumberInputIncrement aria-label="Next wallet" />
           </NumberInputGroup>
         </NumberInput>
       </div>

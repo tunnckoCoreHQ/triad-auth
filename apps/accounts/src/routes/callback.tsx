@@ -38,9 +38,7 @@ function Callback() {
       <p role="alert" className="text-muted">
         {error}
       </p>
-      <Button asChild>
-        <a href="/">Return to Accounts</a>
-      </Button>
+      <Button render={<a href="/" />}>Return to Accounts</Button>
     </section>
   );
 }

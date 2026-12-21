@@ -1,6 +1,4 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Button as Control } from "@ui-sdk/react/button";
-import { Input } from "@ui-sdk/react/input";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { useState } from "react";
 
@@ -17,6 +15,8 @@ import { PageTitle } from "../../components/page-title";
 import { Badge, Problem, useAction } from "../../components/panel";
 import { Row, ROW_LINK, Rows } from "../../components/rows";
 import { ScopeList } from "../../components/scope-list";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
 import { shareWallet } from "../../credentials";
 import { useDashboard } from "../../dashboard";
 import { formatDay } from "../../utils";
@@ -59,7 +59,7 @@ function AppList() {
             placeholder="Find an app"
             value={filter}
             onValueChange={setFilter}
-            className="placeholder:text-muted/60 min-h-11 w-full min-w-0 bg-transparent outline-none"
+            className="w-full min-w-0 border-0 bg-transparent px-0 outline-none"
           />
         </label>
       )}
@@ -70,9 +70,13 @@ function AppList() {
               key={app.id}
               icon={<Avatar name={app.name} tone="app" />}
               title={
-                <Control render={<Link to="/apps" search={{ app: app.id }} />} className={ROW_LINK}>
+                <Button
+                  variant="link"
+                  render={<Link to="/apps" search={{ app: app.id }} />}
+                  className={ROW_LINK}
+                >
                   {app.name}
-                </Control>
+                </Button>
               }
               badge={app.id === clientId() && <Badge>This app</Badge>}
               detail={`${appHost(app)} · Approved ${formatDay(app.approvedAt)}`}
@@ -93,12 +97,13 @@ function AppList() {
 function AppPage({ app }: { app: App }) {
   return (
     <>
-      <Control
+      <Button
+        variant="link"
         render={<Link to="/apps" />}
         className="text-muted hover:text-paper -mb-2 flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Apps
-      </Control>
+      </Button>
       <div className="flex min-w-0 items-center gap-4">
         <Avatar name={app.name} tone="app" large />
         <div className="grid min-w-0">

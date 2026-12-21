@@ -45,8 +45,8 @@ function Consent() {
     return (
       <Screen eyebrow="Check the connection" title="Review" accent="access.">
         <Failure error={request instanceof Error ? request : consent}>
-          <Button asChild variant="outline">
-            <a href="/">Go to Accounts</a>
+          <Button variant="outline" render={<a href="/" />}>
+            Go to Accounts
           </Button>
         </Failure>
         <p className="text-muted text-sm">Return to the application and start again.</p>
@@ -111,8 +111,8 @@ function Review({
             <h2 className="font-mono text-[0.7rem] tracking-widest uppercase">As your account</h2>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <AccountName session={consent.session} />
-              <Button asChild variant="outline">
-                <a href={`/sign-in?${request.oauthQuery}`}>Use another</a>
+              <Button variant="outline" render={<a href={`/sign-in?${request.oauthQuery}`} />}>
+                Use another
               </Button>
             </div>
           </div>
