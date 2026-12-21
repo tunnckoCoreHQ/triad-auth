@@ -152,7 +152,7 @@ const results = await Promise.all(
 const failures = results.filter(({ flow }) => flow.failure);
 const again = results.filter(({ firstFailure }) => firstFailure);
 const steps = results.reduce((sum, { flow }) => sum + flow.steps, 0);
-const host = new URL(stage.issuer).host;
+const link = `[${new URL(stage.issuer).host}](${stage.issuer})`;
 const limits = ledger.limited
   ? ` (${[...new Set(ledger.limitedRequests)].map((request) => `\`${request}\``).join(", ")})`
   : "";
@@ -160,10 +160,15 @@ writeFileSync(
   `${output}/report.md`,
   [
     failures.length
-      ? `### ❌ Live verification failed on ${host}`
-      : `### ✅ Live verification passed on ${host}`,
+      ? `### ❌ Live verification failed on ${link}`
+      : `### ✅ Live verification passed on ${link}`,
     "",
-    `Node ${process.version} over HTTP · ${proofs.length} flows at once · ${steps} steps · ${ledger.requests} requests · ${seconds(started)} · ${ledger.made} accounts made, ${ledger.deleted} deleted · ${ledger.limited} rate-limited responses${limits} · ${ledger.unanswered} requests sent again after no answer · ${again.length} flows run again after an Issuer 5xx`,
+    `- Node ${process.version} over HTTP`,
+    `- ${proofs.length} flows at once: ${steps} steps and ${ledger.requests} requests in ${seconds(started)}`,
+    `- ${ledger.made} accounts made, ${ledger.deleted} deleted`,
+    `- ${ledger.limited} rate-limited responses${limits}`,
+    `- ${ledger.unanswered} requests sent again after no answer`,
+    `- ${again.length} flows run again after an Issuer 5xx`,
     "",
     ...failures.flatMap(({ proof, flow }) => (flow.failure ? [explain(proof, flow.failure)] : [])),
     "| | Proof | Steps | Time |",

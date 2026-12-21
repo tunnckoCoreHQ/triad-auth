@@ -93,7 +93,7 @@ jobs:
         with:
           message: |
             Site and issuer — ${{ env.VITE_AUTH_ORIGIN }}
-            Accounts — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
+            Accounts App — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
 
   # Proves over HTTP that the preview of this commit works end to end. Required to merge.
   # A pull request that changes only docs, CI files or Markdown files skips it.

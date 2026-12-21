@@ -317,7 +317,7 @@ async function contactSheet(chromium: Chromium, group: string, cells: Array<[str
 }
 
 async function report() {
-  const host = new URL(stage.issuer).host;
+  const link = `[${new URL(stage.issuer).host}](${stage.issuer})`;
   const groups = [...new Set(screens.map(([group]) => group))];
   const sheets: string[] = [];
   for (const group of groups) {
@@ -334,9 +334,13 @@ async function report() {
   writeFileSync(
     `${output}/report.md`,
     [
-      failure ? `### ❌ Screens failed on ${host}` : `### 📸 Screens on ${host}`,
+      failure ? `### ❌ Screens failed on ${link}` : `### 📸 Screens on ${link}`,
       "",
-      `${version} · ${screens.length} screenshots on a phone and a desktop · ${Math.round((Date.now() - started) / 1_000)} s · ${ledger.made} accounts made, ${ledger.deleted} deleted. Informational: the \`verify\` check decides the merge.`,
+      `- ${version}`,
+      `- ${screens.length} screenshots on a phone and a desktop in ${Math.round((Date.now() - started) / 1_000)} s`,
+      `- ${ledger.made} accounts made, ${ledger.deleted} deleted`,
+      "",
+      "Informational: the `verify` check decides the merge.",
       "",
       ...(failure
         ? [
