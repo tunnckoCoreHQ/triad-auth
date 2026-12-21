@@ -103,7 +103,7 @@ function mcpResource(origin: string): TriadRecognizedResource {
   };
 }
 
-function metadataUrl(identifier: string): string | undefined {
+export function metadataUrl(identifier: string): string | undefined {
   const resource = new URL(identifier);
   if (resource.protocol !== "https:") {
     return undefined;

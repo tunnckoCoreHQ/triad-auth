@@ -1,0 +1,108 @@
+---
+title: Protect an MCP server
+description: Use Triad as the authorization server of your own MCP server, so any MCP client can sign people and agents in to it.
+---
+
+Your app can use Triad as the authorization server of its MCP server. An MCP client that connects to your server finds Triad, signs the Account Holder in and gets a token that only your server accepts. The flow follows the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+
+## Publish the metadata
+
+Serve [protected resource metadata](https://datatracker.ietf.org/doc/html/rfc9728) for the URL of your MCP server. For `https://tools.example.com/mcp`, the document is at `https://tools.example.com/.well-known/oauth-protected-resource/mcp`:
+
+```json
+{
+  "resource": "https://tools.example.com/mcp",
+  "authorization_servers": ["{{issuer}}/api/auth"],
+  "scopes_supported": ["openid"],
+  "resource_name": "Example Tools"
+}
+```
+
+`resource` is the URL that clients connect to. It uses `https` and has no query or fragment. `scopes_supported` can list only [Disclosure Scopes](/scopes#disclosure-scopes).
+
+A request without a valid token gets `401` with a header that links the metadata:
+
+```text
+WWW-Authenticate: Bearer resource_metadata="https://tools.example.com/.well-known/oauth-protected-resource/mcp"
+```
+
+## Register the MCP server
+
+Send the URL of your MCP server to Triad:
+
+```sh
+curl -X POST {{issuer}}/api/auth/oauth2/resources \
+  -H 'content-type: application/json' \
+  -d '{"resource":"https://tools.example.com/mcp"}'
+```
+
+Triad reads your metadata before it registers the URL. The metadata must be on a public host and answer without a redirect. Its `resource` must be the same string, and its `authorization_servers` must contain `{{issuer}}/api/auth`. The registration needs no client credentials, because only the owner of the host can publish that metadata.
+
+The response lists the scopes that Triad can grant for your server:
+
+```json
+{
+  "resource": "https://tools.example.com/mcp",
+  "resource_name": "Example Tools",
+  "authorization_servers": ["{{issuer}}/api/auth"],
+  "scopes_supported": [
+    "openid",
+    "email",
+    "handle",
+    "name",
+    "avatar",
+    "wallet",
+    "chains",
+    "chain_id",
+    "cred",
+    "pubkey",
+    "cosekey",
+    "owner_name",
+    "owner_email"
+  ]
+}
+```
+
+Register again after you change `resource_name`.
+
+| `error` | Cause |
+| --- | --- |
+| `invalid_target` | The URL is not `https`, has a query or fragment, or is on the Triad host. Or the metadata is missing, names another resource or does not name Triad. |
+| `invalid_scope` | `scopes_supported` lists a scope that Triad cannot grant. |
+
+## What an MCP client does
+
+<Steps>
+  <Step title="It finds Triad">
+    It calls your server, gets the `401` and reads your metadata. Then it reads the [issuer
+    metadata]({{ issuer }}/api/auth/.well-known/openid-configuration).
+  </Step>
+  <Step title="It identifies itself">
+    It uses the URL of its [Client ID Metadata Document](/sign-in#client-id-metadata-document) as
+    its client ID, or it [registers](/sign-in#dynamic-registration).
+  </Step>
+  <Step title="It asks for a token for your server">
+    It sends `resource=https://tools.example.com/mcp` in the authorization request and in the token
+    request. The consent screen shows the URL of your server.
+  </Step>
+  <Step title="It calls your server">
+    It sends the access token in the `Authorization: Bearer` header.
+  </Step>
+</Steps>
+
+## Check the token
+
+Triad signs the access token with ES256. Check the signature against the [signing keys]({{issuer}}/api/auth/jwks), then check these values:
+
+| Value        | Expected                            |
+| ------------ | ----------------------------------- |
+| `typ` header | `at+jwt`                            |
+| `iss`        | `{{issuer}}/api/auth`               |
+| `aud`        | Contains the URL of your MCP server |
+| `exp`        | A time in the future                |
+
+Refuse every other token, also a valid Triad token for another resource. The token expires after 5 minutes. Triad issues no refresh tokens, so the client authorizes again to get a new token.
+
+The token carries `scope` and the three [identifiers](/#identifiers). `pairwise_sub` belongs to the MCP client, so one Account Holder has a different `pairwise_sub` in each MCP client. Use `account_sub` to recognize the Account Holder in every MCP client.
+
+A token for your server carries only Disclosure Scopes. Triad removes the [Account Scopes](/scopes#account-scopes) from it, and the [Account API](/account-api) refuses it.

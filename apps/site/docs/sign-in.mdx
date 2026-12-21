@@ -52,7 +52,7 @@ Generate a random PKCE verifier, its S256 challenge and a random `state`. Keep t
   &code_challenge_method=S256
 ```
 
-The `redirect_uri` must match a registered URI exactly. Every request names exactly one `resource`, and `{{issuer}}/api/account` is the only Protected Resource. Add only the [scopes](/scopes) the client needs.
+The `redirect_uri` must match a registered URI exactly. Every request names exactly one `resource`. Triad's own Protected Resources are `{{issuer}}/api/account` and `{{issuer}}/api/account/mcp`, and other apps [register their MCP servers](/mcp-servers). Add only the [scopes](/scopes) the client needs.
 
 Triad sends the browser to the Accounts app at `{{accounts}}`. The Accounts app signs the Account Holder in, offers account selection when the browser holds several Triad Sessions, and shows the consent screen unless an earlier Consent covers the request. The sign-in screen offers only the Identity Sources that can disclose every requested claim. After approval, Triad redirects to the callback with `code` and `state`.
 

@@ -96,40 +96,47 @@ function isPublicAddress(address: string): boolean {
   return validateClientIdUrl(`https://${host}/oauth/client.json`) === null;
 }
 
-export function createCimdAdmissionOptions(dependencies: CimdAdmissionDependencies = {}) {
+// Answers whether a URL resolves only to public addresses, before the issuer fetches it.
+export function createPublicUrlCheck(dependencies: CimdAdmissionDependencies = {}) {
   const fetcher = dependencies.fetch ?? globalThis.fetch;
   const resolveHostname = dependencies.resolveHostname ?? createDnsOverHttpsResolver(fetcher);
+
+  return async (value: string): Promise<boolean> => {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      return false;
+    }
+
+    const hostname = normalizedHostname(url.hostname);
+    if (isIpAddress(hostname)) {
+      return isPublicAddress(hostname);
+    }
+
+    try {
+      // Known accepted TOCTOU gap: the later fetch re-resolves DNS independently
+      // of this check, and Workers has no primitive to pin the validated address
+      // onto that fetch for an arbitrary third-party origin. See
+      // docs/superpowers/research/2026-08-07-cimd-dns-rebinding-accepted-risk.md.
+      const addresses = await resolveHostname(hostname);
+
+      return addresses.length > 0 && addresses.every(isPublicAddress);
+    } catch {
+      return false;
+    }
+  };
+}
+
+export function createCimdAdmissionOptions(dependencies: CimdAdmissionDependencies = {}) {
+  const fetcher = dependencies.fetch ?? globalThis.fetch;
 
   return {
     fetchClientMetadataResource: (input, init) => fetcher(input, { ...init, redirect: "manual" }),
     metadataProfile: "mcp-2026-07-28",
     metadataRevalidationInterval: CIMD_REVALIDATION_INTERVAL_SECONDS,
     originBoundFields: [...CIMD_ORIGIN_BOUND_FIELDS],
-    async isMetadataDocumentUrlAllowed(value) {
-      let url: URL;
-      try {
-        url = new URL(value);
-      } catch {
-        return false;
-      }
-
-      const hostname = normalizedHostname(url.hostname);
-      if (isIpAddress(hostname)) {
-        return isPublicAddress(hostname);
-      }
-
-      try {
-        // Known accepted TOCTOU gap: CIMD's own fetch re-resolves DNS independently
-        // of this check, and Workers has no primitive to pin the validated address
-        // onto that fetch for an arbitrary third-party origin. See
-        // docs/superpowers/research/2026-08-07-cimd-dns-rebinding-accepted-risk.md.
-        const addresses = await resolveHostname(hostname);
-
-        return addresses.length > 0 && addresses.every(isPublicAddress);
-      } catch {
-        return false;
-      }
-    },
+    isMetadataDocumentUrlAllowed: createPublicUrlCheck(dependencies),
   } satisfies CimdOptions;
 }
 

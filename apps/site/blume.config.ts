@@ -44,7 +44,7 @@ export default defineConfig({
     fonts: { display: "inter", body: "inter", mono: "jetbrains-mono" },
   },
   navigation: {
-    sidebar: ["/", "/sign-in", "/scopes", "/device", "/key-source", "/account-api"],
+    sidebar: ["/", "/sign-in", "/scopes", "/device", "/key-source", "/account-api", "/mcp-servers"],
     cta: { href: accounts, label: "Sign in" },
   },
   footer: {
