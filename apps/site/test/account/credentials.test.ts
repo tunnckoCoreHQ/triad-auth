@@ -1,4 +1,5 @@
 import { base64urlnopad } from "@scure/base";
+import { createAuthenticator } from "authenticator";
 import { decodeJwt } from "jose";
 import { afterEach, expect, it, vi } from "vitest";
 import { signPrfWallet } from "wallets/signatures";
@@ -11,7 +12,6 @@ import { handleWalletBrokerRequest } from "../../src/better-auth/wallet";
 import { walletPrfSaltBase64Url } from "../../src/better-auth/wallet/protocol";
 import { createWorker } from "../../src/index";
 import { createTestDatabase } from "../database";
-import { createAuthenticator } from "./authenticator";
 import { googleAccount } from "./google-account";
 
 const ISSUER = "https://auth.example.com";

@@ -146,7 +146,7 @@ export function createTriadConfiguration(env: TriadEnv) {
   return {
     ...identityConfiguration,
     rateLimit: {
-      enabled: true,
+      enabled: env.RATE_LIMITS !== "off",
       storage: "database",
       customStorage: createD1RateLimitStorage(database, env.RATE_LIMIT_SECRET),
       window: RATE_LIMIT_WINDOW_SECONDS,

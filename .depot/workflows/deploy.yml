@@ -188,7 +188,6 @@ jobs:
       - uses: ./.depot/actions/verify
         with:
           commit: ${{ github.sha }}
-          token: ${{ secrets.VERIFY_COMMENT_TOKEN }}
       - id: pr
         env:
           GH_TOKEN: ${{ github.token }}

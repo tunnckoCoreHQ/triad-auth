@@ -43,6 +43,7 @@
     "@types/bun": "catalog:types",
     "@types/node": "catalog:types",
     "astro": "catalog:",
+    "authenticator": "workspace:*",
     "blume": "2.2.7",
     "drizzle-kit": "catalog:",
     "emulate": "catalog:",

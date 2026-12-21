@@ -1,7 +1,7 @@
 import { base58 } from "@scure/base";
 
-import { WALLET_NAMES, type WalletFamily } from "./profiles";
-import { isRecord } from "./utils";
+import { WALLET_NAMES, type WalletFamily } from "./profiles.ts";
+import { isRecord } from "./utils.ts";
 
 const WALLET_CHAIN_NAMES = {
   evm: "Ethereum",
