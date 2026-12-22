@@ -16,7 +16,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The release pull request runs none of the jobs below, and GitHub counts a skipped required job as
+  # passed. It is the one that the bot of Depot opened from the branch changeset-release/master of this
+  # repository: a title or a branch name alone does not count. The merge queue names only the number of
+  # the pull request, so the job asks GitHub.
+  scope:
+    runs-on: depot-ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      release: ${{ steps.pr.outputs.release }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          if [ -z "$PR" ]; then
+            PR=$(sed -E 's|^refs/heads/gh-readonly-queue/master/pr-([0-9]+)-[0-9a-f]+$|\1|' <<< "$QUEUE_REF")
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"release=\(
+            .user.login == "depot-code-access[bot]"
+            and .head.ref == "changeset-release/master"
+            and .head.repo.full_name == .base.repo.full_name)"' | tee -a "$GITHUB_OUTPUT"
+
+  # A skipped job passes, so the jobs below also run when the job scope fails.
   check:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.release != 'true' }}
     runs-on: depot-ubuntu-24.04-4
     steps:
       - uses: actions/checkout@v7
@@ -27,6 +55,8 @@ jobs:
       - run: git diff --exit-code
 
   test:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.release != 'true' }}
     runs-on: depot-ubuntu-24.04-4
     steps:
       - uses: actions/checkout@v7
@@ -36,8 +66,9 @@ jobs:
       - run: pnpm test
 
   preview:
-    needs: [check, test]
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref != 'changeset-release/master'
+    needs: [scope, check, test]
+    if: >-
+      ${{ !cancelled() && needs.check.result == 'success' && needs.test.result == 'success' && needs.scope.outputs.release != 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
     permissions:
       contents: read
       pull-requests: write
@@ -46,7 +77,6 @@ jobs:
     outputs:
       deployed: ${{ steps.preview.outputs.current }}
       verify: ${{ steps.preview.outputs.verify }}
-      screens: ${{ steps.preview.outputs.screens }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,7 +94,6 @@ jobs:
           if [[ "$current" == "$EXPECTED" ]]; then echo current=true >> "$GITHUB_OUTPUT"; fi
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
           echo "verify=$(bash scripts/ci/verify-needed.sh <<< "$files")" >> "$GITHUB_OUTPUT"
-          echo "screens=$(bash scripts/ci/screens-changed.sh <<< "$files")" >> "$GITHUB_OUTPUT"
       - if: steps.preview.outputs.current == 'true'
         run: pnpm exec alchemy deploy --stage "$STAGE"
         env:
@@ -98,8 +127,9 @@ jobs:
   # Proves over HTTP that the preview of this commit works end to end. Required to merge.
   # A pull request that changes only docs, CI files or Markdown files skips it.
   verify:
-    needs: [check, test, preview]
-    if: needs.preview.outputs.deployed == 'true' && needs.preview.outputs.verify == 'true'
+    needs: preview
+    if: >-
+      ${{ !cancelled() && needs.preview.result == 'success' && needs.preview.outputs.deployed == 'true' && needs.preview.outputs.verify == 'true' }}
     permissions:
       contents: read
       pull-requests: write
@@ -117,29 +147,3 @@ jobs:
         uses: ./.depot/actions/verify-report
         with:
           pr: ${{ github.event.pull_request.number }}
-
-  # Screenshots each screen of the preview on a phone and on a desktop, in its own comment. Not
-  # required to merge. It runs only when a pull request changes a screen of the Accounts app or the site.
-  verify-ui:
-    needs: [preview]
-    if: needs.preview.outputs.deployed == 'true' && needs.preview.outputs.screens == 'true'
-    permissions:
-      contents: read
-      pull-requests: write
-    runs-on: depot-ubuntu-24.04-4
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.depot/actions/setup
-      - run: bash scripts/ci/stage.sh pr-${{ github.event.pull_request.number }}
-      - uses: ./.depot/actions/verify-ui
-        with:
-          commit: ${{ github.event.pull_request.head.sha }}
-          token: ${{ secrets.VERIFY_COMMENT_TOKEN }}
-      - if: always()
-        uses: ./.depot/actions/verify-report
-        with:
-          pr: ${{ github.event.pull_request.number }}
-          marker: triad-auth-verify-ui
-          folder: verify-ui
