@@ -1,0 +1,71 @@
+name: Verify UI
+
+# Screenshots each screen of the preview on a phone and on a desktop, in its own comment. Not required
+# to merge. It has a workflow of its own, so only a pull request that changes a screen of the Accounts
+# app or the site, or the screenshots themselves, lists it.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - apps/accounts/**
+      - "!apps/accounts/test/**"
+      - "!apps/accounts/*.md"
+      - apps/site/src/pages/**
+      - apps/site/src/components/**
+      - apps/site/src/styles/**
+      - apps/site/src/scripts/**
+      - apps/site/public/**
+      - apps/site/docs/**
+      - "!apps/site/docs/adr/**"
+      - apps/site/theme.css
+      - apps/site/blume.config.ts
+      - packages/verify/src/screens.ts
+      - .depot/actions/verify-ui/**
+      - .depot/workflows/verify-ui.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-ui-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: write
+    runs-on: depot-ubuntu-24.04-4
+    timeout-minutes: 45
+    steps:
+      - name: Wait for the preview of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          while true; do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs" -X GET -f check_name="CI / preview" --jq '.check_runs[0].conclusion // empty')
+            case "$conclusion" in
+              success) break ;;
+              "") sleep 10 ;;
+              *) echo "::error::The preview ended as $conclusion."; exit 1 ;;
+            esac
+          done
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.depot/actions/setup
+      - run: bash scripts/ci/stage.sh pr-${{ github.event.pull_request.number }}
+      - uses: ./.depot/actions/verify-ui
+        with:
+          commit: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.VERIFY_COMMENT_TOKEN }}
+      - if: always()
+        uses: ./.depot/actions/verify-report
+        with:
+          pr: ${{ github.event.pull_request.number }}
+          marker: triad-auth-verify-ui
+          folder: verify-ui
