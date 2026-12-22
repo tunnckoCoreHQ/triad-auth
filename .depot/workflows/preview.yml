@@ -1,0 +1,155 @@
+name: preview
+
+# The preview of the site, the issuer and the Accounts app for a pull request, at
+# `pr-<number>.nightly.triad-auth.wgw.lol`, with a database of its own. One job deploys it, updates it on
+# each push, writes its URLs in one comment, and deletes it when the pull request closes. release.yml
+# deploys nightly and production.
+#
+# The job is not a part of ci.yml, because a job that does not apply shows as a skipped check. The paths
+# below keep the whole workflow off a pull request that cannot change what a preview shows, such as the
+# release pull request.
+#
+# `needs` cannot name a job of another workflow. So the first step waits for the checks in CHECKS, and
+# the preview comes after them. The job `verify` of ci.yml then waits for the preview.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+    # The last pattern that matches a path decides. scripts/ci/preview-needed.sh reads this list for
+    # ci.yml, so keep one pattern per line. The release changes the version in apps/site/package.json; a
+    # change of the dependencies also changes the lockfile.
+    paths:
+      - "**"
+      - "!**.md"
+      - "!.changeset/**"
+      - "!.depot/**"
+      - "!infra/**"
+      - "!scripts/ci/**"
+      - "!.gitignore"
+      - "!oxfmt.config.ts"
+      - "!oxlint.config.ts"
+      - "!apps/site/package.json"
+      - "apps/*/src/**"
+      - "apps/site/docs/**"
+      - "!apps/site/docs/adr/**"
+      - "!**/test/**"
+
+# A deploy or a delete that stops halfway leaves resources that Alchemy does not know. So a run waits for
+# the run before it.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  checks: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  # A pull request from a fork gets no secret, so it gets no preview.
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    environment: preview
+    runs-on: depot-ubuntu-24.04-4
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ALCHEMY_PASSWORD: ${{ secrets.ALCHEMY_PASSWORD }}
+      ALCHEMY_STATE_TOKEN: ${{ secrets.ALCHEMY_STATE_TOKEN }}
+    steps:
+      # A check that did not start yet has no check run, so the step waits for each name. The checks of an
+      # older commit may never start, so the step stops when the pull request moved on or closed.
+      # `hold / label` is not here: a held pull request has a preview.
+      - name: Wait for the checks
+        if: github.event.action != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CHECKS: |
+            ci / check
+            ci / test
+        run: |
+          while true; do
+            head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'if .state == "open" then .head.sha else .state end') || head=$SHA
+            if [ "$head" != "$SHA" ]; then
+              echo "::error::The pull request is now at $head, so this commit gets no preview."
+              exit 1
+            fi
+            runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[]' | jq -s .) || runs='[]'
+            states=$(jq -r --arg checks "$CHECKS" '
+              . as $runs
+              | $checks | split("\n")[] | select(. != "") as $name
+              | ([$runs[] | select(.name == $name)] | max_by(.id)) as $run
+              | "\($run.conclusion // "pending")\t\($name)"' <<< "$runs")
+            if grep -qvE '^(success|skipped|pending)' <<< "$states"; then
+              echo "$states"
+              echo "::error::A check did not pass, so this commit gets no preview."
+              exit 1
+            fi
+            if ! grep -q '^pending' <<< "$states"; then
+              echo "$states"
+              break
+            fi
+            sleep 5
+          done
+
+      # The branch of a closed pull request can be gone, so the delete uses the default branch.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.action == 'closed' && github.event.repository.default_branch || '' }}
+      - uses: ./.depot/actions/setup
+      - run: bash scripts/ci/stage.sh pr-${{ github.event.pull_request.number }}
+
+      - if: github.event.action != 'closed'
+        run: pnpm build
+      - name: Deploy the preview
+        if: github.event.action != 'closed'
+        run: pnpm exec alchemy deploy --stage "$STAGE"
+        env:
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          IDENTIFIER_SECRET: ${{ secrets.IDENTIFIER_SECRET }}
+          RATE_LIMIT_SECRET: ${{ secrets.RATE_LIMIT_SECRET }}
+          ENCRYPTION_SECRETS: ${{ secrets.ENCRYPTION_SECRETS }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GITHUB_CLIENT_ID: ${{ secrets.GITHUB_CLIENT_ID }}
+          GITHUB_CLIENT_SECRET: ${{ secrets.GITHUB_CLIENT_SECRET }}
+          TWITTER_CLIENT_ID: ${{ secrets.TWITTER_CLIENT_ID }}
+          TWITTER_CLIENT_SECRET: ${{ secrets.TWITTER_CLIENT_SECRET }}
+          AGENTID_CLIENT_ID: ${{ secrets.AGENTID_CLIENT_ID }}
+          AGENTID_CLIENT_SECRET: ${{ secrets.AGENTID_CLIENT_SECRET }}
+          OAUTH_PROXY_SECRET: ${{ secrets.OAUTH_PROXY_SECRET }}
+      # Cloudflare issues the certificates of a new preview a few minutes after the deploy.
+      - name: Wait for the certificates
+        if: github.event.action != 'closed'
+        run: curl -fsS -o /dev/null --retry 60 --retry-delay 10 --retry-all-errors "$VITE_AUTH_ORIGIN" -o /dev/null "$PUBLIC_ACCOUNTS_ORIGIN"
+      - name: Comment the preview URLs
+        if: github.event.action != 'closed'
+        uses: ./.depot/actions/preview-comment
+        with:
+          message: |
+            Site and issuer — ${{ env.VITE_AUTH_ORIGIN }}
+            Accounts App — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
+
+      # A pull request that opened again keeps its preview.
+      - name: Delete the preview
+        id: delete
+        if: github.event.action == 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .state)
+          if [ "$state" != closed ]; then exit 0; fi
+          pnpm exec alchemy destroy --stage "$STAGE"
+          node infra/cleanup-certificates.mjs "$STAGE"
+          echo "deleted=true" >> "$GITHUB_OUTPUT"
+      - name: Mark the preview comment
+        if: steps.delete.outputs.deleted == 'true'
+        uses: ./.depot/actions/preview-comment
+        with:
+          message: "**Preview:** deleted, because this pull request closed."
+          create: "false"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints what a push to master ships, as the outputs of the job plan of deploy.yml.
+# Prints what a push to master ships, as the outputs of the job plan of release.yml.
 #
 #   channel  `prod` for the merge of the release pull request, else `nightly`
 #   publish  whether the push gets a GitHub release: a nightly gets one when it adds a changeset
