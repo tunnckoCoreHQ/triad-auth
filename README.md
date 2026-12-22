@@ -24,7 +24,7 @@ Triad is an OAuth and OpenID Connect issuer for people and agents. The [docs](ht
 
 Depot CI deploys each stage:
 
-- **Pull request:** `check`, `test`, a preview with its own database, then `verify` against that preview. All four are required, and pull requests merge through the merge queue. A pull request that changes only docs, CI files or Markdown files skips `verify`. A pull request that changes a screen of the Accounts app or the site also runs `verify-ui`, which is not required.
+- **Pull request:** `check`, `test`, a preview with its own database, then `verify` against that preview. All four are required, and pull requests merge through the merge queue. The label "do not merge" holds a pull request until someone removes it, through the required check `Hold / label`. A pull request that changes only docs, CI files or Markdown files skips `verify`. A pull request that changes a screen of the Accounts app or the site also runs `verify-ui`, which is not required.
 - **Merge to `master`:** deploys nightly, then runs `verify` against it. A pass adds a comment to the merged pull request. A failure shows its report in the failed check.
 - **Release pull request:** merging it tags the version and deploys production from that tag. Production moves to this repository with the first release ([#11](https://github.com/tunnckoCoreHQ/triad-auth/issues/11)).
 
