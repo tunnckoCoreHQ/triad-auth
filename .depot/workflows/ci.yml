@@ -20,12 +20,15 @@ jobs:
   # passed. It is the one that the bot of Depot opened from the branch changeset-release/master of this
   # repository: a title or a branch name alone does not count. The merge queue names only the number of
   # the pull request, so the job asks GitHub.
+  #
+  # A pull request that cannot change what a preview shows gets no preview and no live verification.
   scope:
     runs-on: depot-ubuntu-24.04
     permissions:
       pull-requests: read
     outputs:
       release: ${{ steps.pr.outputs.release }}
+      preview: ${{ steps.files.outputs.preview }}
     steps:
       - id: pr
         env:
@@ -40,6 +43,17 @@ jobs:
             .user.login == "depot-code-access[bot]"
             and .head.ref == "changeset-release/master"
             and .head.repo.full_name == .base.repo.full_name)"' | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: files
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, .previous_filename // empty')
+          echo "preview=$(bash scripts/ci/preview-needed.sh <<< "$files")" | tee -a "$GITHUB_OUTPUT"
 
   # A skipped job passes, so the jobs below also run when the job scope fails.
   check:
@@ -68,7 +82,7 @@ jobs:
   preview:
     needs: [scope, check, test]
     if: >-
-      ${{ !cancelled() && needs.check.result == 'success' && needs.test.result == 'success' && needs.scope.outputs.release != 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
+      ${{ !cancelled() && needs.check.result == 'success' && needs.test.result == 'success' && needs.scope.outputs.release != 'true' && needs.scope.outputs.preview != 'false' && github.event.pull_request.head.repo.full_name == github.repository }}
     permissions:
       contents: read
       pull-requests: write
@@ -76,7 +90,6 @@ jobs:
     runs-on: depot-ubuntu-24.04-4
     outputs:
       deployed: ${{ steps.preview.outputs.current }}
-      verify: ${{ steps.preview.outputs.verify }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,8 +105,6 @@ jobs:
         run: |
           current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
           if [[ "$current" == "$EXPECTED" ]]; then echo current=true >> "$GITHUB_OUTPUT"; fi
-          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
-          echo "verify=$(bash scripts/ci/verify-needed.sh <<< "$files")" >> "$GITHUB_OUTPUT"
       - if: steps.preview.outputs.current == 'true'
         run: pnpm exec alchemy deploy --stage "$STAGE"
         env:
@@ -125,11 +136,11 @@ jobs:
             Accounts App — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
 
   # Proves over HTTP that the preview of this commit works end to end. Required to merge.
-  # A pull request that changes only docs, CI files or Markdown files skips it.
+  # A pull request without a preview skips it.
   verify:
     needs: preview
     if: >-
-      ${{ !cancelled() && needs.preview.result == 'success' && needs.preview.outputs.deployed == 'true' && needs.preview.outputs.verify == 'true' }}
+      ${{ !cancelled() && needs.preview.result == 'success' && needs.preview.outputs.deployed == 'true' }}
     permissions:
       contents: read
       pull-requests: write
