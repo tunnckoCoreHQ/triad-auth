@@ -21,8 +21,6 @@ on:
       - apps/site/theme.css
       - apps/site/blume.config.ts
       - packages/verify/src/screens.ts
-      - .depot/actions/verify-ui/**
-      - .depot/workflows/verify-ui.yml
 
 permissions:
   contents: read
