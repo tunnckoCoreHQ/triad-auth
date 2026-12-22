@@ -1,4 +1,4 @@
-name: Deploy
+name: release
 
 # What a push to master ships. The merge queue already ran the checks on the same commit, so none runs
 # here.
@@ -23,7 +23,7 @@ env:
   COMMIT_SHA: ${{ github.sha }}
 
 concurrency:
-  group: deploy-${{ github.sha }}
+  group: release-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:

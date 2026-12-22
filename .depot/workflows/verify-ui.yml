@@ -1,4 +1,4 @@
-name: Verify UI
+name: verify-ui
 
 # Screenshots each screen of the preview on a phone and on a desktop, in its own comment. Not required
 # to merge. It has a workflow of its own, so only a pull request that changes a screen of the Accounts
@@ -45,7 +45,7 @@ jobs:
           COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
           while true; do
-            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs" -X GET -f check_name="CI / preview" --jq '.check_runs[0].conclusion // empty')
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs" -X GET -f check_name="preview / preview" --jq '.check_runs[0].conclusion // empty')
             case "$conclusion" in
               success) break ;;
               "") sleep 10 ;;

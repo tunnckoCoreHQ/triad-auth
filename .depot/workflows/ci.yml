@@ -1,4 +1,4 @@
-name: CI
+name: ci
 on:
   pull_request:
     types: [opened, reopened, synchronize]
@@ -13,7 +13,7 @@ env:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   # The release pull request runs none of the jobs below, and GitHub counts a skipped required job as
@@ -21,7 +21,8 @@ jobs:
   # repository: a title or a branch name alone does not count. The merge queue names only the number of
   # the pull request, so the job asks GitHub.
   #
-  # A pull request that cannot change what a preview shows gets no preview and no live verification.
+  # A pull request that cannot change what a preview shows gets no preview, so it needs no verification.
+  # The paths in preview.yml decide that for both.
   scope:
     runs-on: depot-ubuntu-24.04
     permissions:
@@ -52,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | .filename, .previous_filename // empty')
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
           echo "preview=$(bash scripts/ci/preview-needed.sh <<< "$files")" | tee -a "$GITHUB_OUTPUT"
 
   # A skipped job passes, so the jobs below also run when the job scope fails.
@@ -79,76 +80,37 @@ jobs:
       - uses: ./.depot/actions/setup
       - run: pnpm test
 
-  preview:
+  # Proves over HTTP that the preview of this commit works end to end. Required to merge.
+  #
+  # The preview is not required, and a skipped job passes. So this job does not depend on the result of
+  # another job: it runs for every pull request that gets a preview, and fails when the preview failed.
+  verify:
     needs: [scope, check, test]
     if: >-
-      ${{ !cancelled() && needs.check.result == 'success' && needs.test.result == 'success' && needs.scope.outputs.release != 'true' && needs.scope.outputs.preview != 'false' && github.event.pull_request.head.repo.full_name == github.repository }}
+      ${{ !cancelled() && github.event_name == 'pull_request' && needs.scope.outputs.release != 'true' && needs.scope.outputs.preview != 'false' && github.event.pull_request.head.repo.full_name == github.repository }}
     permissions:
+      checks: read
       contents: read
       pull-requests: write
-    environment: preview
     runs-on: depot-ubuntu-24.04-4
-    outputs:
-      deployed: ${{ steps.preview.outputs.current }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.depot/actions/setup
-      - run: bash scripts/ci/stage.sh pr-${{ github.event.pull_request.number }}
-      - run: pnpm build
-      - id: preview
+      - name: Wait for the preview of this commit
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          EXPECTED: ${{ github.event.pull_request.head.sha }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
-          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
-          if [[ "$current" == "$EXPECTED" ]]; then echo current=true >> "$GITHUB_OUTPUT"; fi
-      - if: steps.preview.outputs.current == 'true'
-        run: pnpm exec alchemy deploy --stage "$STAGE"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ALCHEMY_PASSWORD: ${{ secrets.ALCHEMY_PASSWORD }}
-          ALCHEMY_STATE_TOKEN: ${{ secrets.ALCHEMY_STATE_TOKEN }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-          IDENTIFIER_SECRET: ${{ secrets.IDENTIFIER_SECRET }}
-          RATE_LIMIT_SECRET: ${{ secrets.RATE_LIMIT_SECRET }}
-          ENCRYPTION_SECRETS: ${{ secrets.ENCRYPTION_SECRETS }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GITHUB_CLIENT_ID: ${{ secrets.GITHUB_CLIENT_ID }}
-          GITHUB_CLIENT_SECRET: ${{ secrets.GITHUB_CLIENT_SECRET }}
-          TWITTER_CLIENT_ID: ${{ secrets.TWITTER_CLIENT_ID }}
-          TWITTER_CLIENT_SECRET: ${{ secrets.TWITTER_CLIENT_SECRET }}
-          AGENTID_CLIENT_ID: ${{ secrets.AGENTID_CLIENT_ID }}
-          AGENTID_CLIENT_SECRET: ${{ secrets.AGENTID_CLIENT_SECRET }}
-          OAUTH_PROXY_SECRET: ${{ secrets.OAUTH_PROXY_SECRET }}
-      # Cloudflare issues the certificates of a new preview a few minutes after the deploy.
-      - if: steps.preview.outputs.current == 'true'
-        run: curl -fsS -o /dev/null --retry 60 --retry-delay 10 --retry-all-errors "$VITE_AUTH_ORIGIN" -o /dev/null "$PUBLIC_ACCOUNTS_ORIGIN"
-      - if: steps.preview.outputs.current == 'true'
-        uses: ./.depot/actions/preview-comment
-        with:
-          message: |
-            Site and issuer — ${{ env.VITE_AUTH_ORIGIN }}
-            Accounts App — ${{ env.PUBLIC_ACCOUNTS_ORIGIN }}
-
-  # Proves over HTTP that the preview of this commit works end to end. Required to merge.
-  # A pull request without a preview skips it.
-  verify:
-    needs: preview
-    if: >-
-      ${{ !cancelled() && needs.preview.result == 'success' && needs.preview.outputs.deployed == 'true' }}
-    permissions:
-      contents: read
-      pull-requests: write
-    runs-on: depot-ubuntu-24.04-4
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+          while true; do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs" -X GET -f check_name="preview / preview" --jq '.check_runs | max_by(.id) | .conclusion // empty') || conclusion=
+            case "$conclusion" in
+              success) break ;;
+              "") sleep 5 ;;
+              *) echo "::error::The preview ended as $conclusion."; exit 1 ;;
+            esac
+          done
       - uses: ./.depot/actions/setup
       - run: bash scripts/ci/stage.sh pr-${{ github.event.pull_request.number }}
       - uses: ./.depot/actions/verify
