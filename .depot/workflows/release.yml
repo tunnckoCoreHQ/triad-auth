@@ -61,9 +61,25 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.depot/actions/setup
       - run: bash scripts/ci/stage.sh ${{ needs.plan.outputs.channel }}
+      # Before the build, because it resets the checkout.
+      - if: needs.plan.outputs.publish == 'true'
+        name: Find the version that this deploy ships
+        id: version
+        run: |
+          version=$(bash scripts/ci/release.sh version ${{ needs.plan.outputs.channel }})
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       - run: pnpm build
+      - name: Write version.json
+        env:
+          COMMIT: ${{ github.sha }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          bash .depot/version.sh write apps/site/dist
+          bash .depot/version.sh write apps/accounts/dist/client
       - if: needs.plan.outputs.channel == 'prod'
         run: bash scripts/ci/release.sh tag
         env:
@@ -88,6 +104,15 @@ jobs:
           AGENTID_CLIENT_SECRET: ${{ secrets.AGENTID_CLIENT_SECRET }}
           # Production uses direct provider callbacks, with no OAuth proxy.
           OAUTH_PROXY_SECRET: ${{ needs.plan.outputs.channel == 'nightly' && secrets.OAUTH_PROXY_SECRET || '' }}
+      # Cloudflare issues the certificate of a new domain a few minutes after the deploy.
+      - name: Wait for the certificates
+        run: curl -fsS -o /dev/null --retry 60 --retry-delay 10 --retry-all-errors "$VITE_AUTH_ORIGIN" -o /dev/null "$PUBLIC_ACCOUNTS_ORIGIN"
+      - name: Check the deployed commit
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          bash .depot/version.sh check "$VITE_AUTH_ORIGIN" "$COMMIT"
+          bash .depot/version.sh check "$PUBLIC_ACCOUNTS_ORIGIN" "$COMMIT"
 
       # A pass adds a second comment to the merged pull request. A failure leaves the comments alone: the
       # report is the summary of this check.
