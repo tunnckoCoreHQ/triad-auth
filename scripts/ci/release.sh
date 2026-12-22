@@ -21,7 +21,30 @@ changelog() {
   ' apps/site/CHANGELOG.md
 }
 
+# Sets `nightly` to the planned version with the date and the commit count, and `changes` to its
+# changelog. The checkout is clean again at the end, because the release pull request is made from it.
+plan_nightly() {
+  pnpm exec changeset version >&2
+  planned=$(jq -r .version apps/site/package.json)
+  changes=$(changelog "$planned")
+  git reset -q --hard
+  git clean -fdq
+  test -n "$changes"
+
+  day=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y%m%d)
+  nightly="$planned-nightly.$day.$(git rev-list --count HEAD)"
+}
+
 case "$1" in
+  # Prints the version that a channel ships.
+  version)
+    if [[ $2 == nightly ]]; then
+      plan_nightly
+      version=$nightly
+    fi
+    echo "$version"
+    ;;
+
   # Tags the version of the release pull request, before production deploys.
   tag) tag_commit "$tag" ;;
 
@@ -34,18 +57,9 @@ case "$1" in
     gh release create "$tag" --verify-tag --title "$tag" --notes "$notes" --latest
     ;;
 
-  # Tags the planned version with the date and the commit count, and replaces the prerelease on the tag
-  # `nightly`. The checkout is clean again at the end, because the release pull request is made from it.
+  # Tags the nightly version, and replaces the prerelease on the tag `nightly`.
   nightly)
-    pnpm exec changeset version
-    planned=$(jq -r .version apps/site/package.json)
-    changes=$(changelog "$planned")
-    git reset -q --hard
-    git clean -fdq
-    test -n "$changes"
-
-    day=$(TZ=UTC0 git log -1 --format=%cd --date=format-local:%Y%m%d)
-    nightly="$planned-nightly.$day.$(git rev-list --count HEAD)"
+    plan_nightly
     notes=$(printf 'Version `%s`, from the commit [`%s`](%s). It runs on [%s](%s).\n\n## Changes\n\n%s\n' \
       "$nightly" "${GITHUB_SHA::7}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
       "${VITE_AUTH_ORIGIN#https://}" "$VITE_AUTH_ORIGIN" "$changes")
